@@ -3,3 +3,6 @@ node_modules/
 .idea/
 .DS_Store
 ._*
+
+backups/pos_backup_*.sql
+backups/backup.log

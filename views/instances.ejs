@@ -143,11 +143,47 @@
     </div>
 </div>
 
+<!-- Edit Instance Modal -->
+<div class="modal fade" id="editInstanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Խմբագրել Ապրանքի Միավորը</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Փակել"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editInstanceId">
+                <div class="mb-3">
+                    <label class="form-label">Ապրանքի Անվանում</label>
+                    <select id="editInstanceProductId" class="form-select"></select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Քանակ</label>
+                    <input type="text" class="form-control" id="editInstanceQuantity" inputmode="decimal" lang="en" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Ինքնարժեք</label>
+                    <input type="text" class="form-control" id="editInstanceWholesale" inputmode="decimal" lang="en" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Վաճառքի գին</label>
+                    <input type="text" class="form-control" id="editInstanceRetail" inputmode="decimal" lang="en">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Փակել</button>
+                <button type="button" class="btn btn-primary" onclick="saveInstanceEdit()">Պահպանել</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 
 
 <script>
     let productMap = {};  // { productId: productName }
     let vendorMap = {};   // { vendorId: vendorName }
+    let instanceMap = {}; // { instanceId: instance }
     const cart = [];
 
 
@@ -214,10 +250,12 @@
         .then(instances => {
             const tbody = document.getElementById("instance-list");
             tbody.innerHTML = "";
+            instanceMap = {};
 
             instances
                 .filter(i => Number(i.quantity) > 0) // only show items actually in stock
                 .forEach(i => {
+                    instanceMap[i.id] = i;
                     const productName = productMap[i.product_id] || "Անհայտ ապրանք";
 
                     const tr = document.createElement("tr");
@@ -227,9 +265,18 @@
     <td class="text-center">${i.wholesale}</td>
     <td class="text-center">${i.retail ?? ""}</td>
     <td class="text-center">
-        <button class="btn btn-danger btn-sm" onclick="deleteInstance('${i.id}')">
-            <i class="bi bi-trash3-fill"></i>
-        </button>
+        <div class="d-inline-flex gap-1 justify-content-center">
+            <button class="btn btn-warning btn-sm d-flex align-items-center justify-content-center p-0"
+                    style="width: 2rem; height: 2rem;"
+                    onclick="openEditInstanceModal('${i.id}')">
+                <i class="bi bi-pencil-fill"></i>
+            </button>
+            <button class="btn btn-danger btn-sm d-flex align-items-center justify-content-center p-0"
+                    style="width: 2rem; height: 2rem;"
+                    onclick="deleteInstance('${i.id}')">
+                <i class="bi bi-trash3-fill"></i>
+            </button>
+        </div>
     </td>
 `;
 
@@ -239,7 +286,7 @@
             if (tbody.children.length === 0) {
                 const emptyRow = document.createElement("tr");
                 emptyRow.innerHTML = `
-                    <td colspan="4" class="text-center text-muted">Առկա ապրանքներ չկան</td>
+                    <td colspan="5" class="text-center text-muted">Առկա ապրանքներ չկան</td>
                 `;
                 tbody.appendChild(emptyRow);
             }
@@ -424,6 +471,70 @@
         });
     }
 
+    function openEditInstanceModal(id) {
+        const inst = instanceMap[id];
+        if (!inst) return;
+
+        const productSelect = document.getElementById("editInstanceProductId");
+        productSelect.innerHTML = "";
+        Object.entries(productMap).forEach(([pid, pname]) => {
+            const opt = document.createElement("option");
+            opt.value = pid;
+            opt.textContent = pname;
+            productSelect.appendChild(opt);
+        });
+        productSelect.value = inst.product_id;
+
+        document.getElementById("editInstanceId").value = inst.id;
+        document.getElementById("editInstanceQuantity").value = inst.quantity ?? "";
+        document.getElementById("editInstanceWholesale").value = inst.wholesale ?? "";
+        document.getElementById("editInstanceRetail").value = inst.retail ?? "";
+
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById("editInstanceModal"));
+        modal.show();
+    }
+
+    function saveInstanceEdit() {
+        const id = document.getElementById("editInstanceId").value;
+        const product_id = document.getElementById("editInstanceProductId").value;
+        const qtyRaw = document.getElementById("editInstanceQuantity").value.trim();
+        const wholesaleRaw = document.getElementById("editInstanceWholesale").value.trim();
+        const retailRaw = document.getElementById("editInstanceRetail").value.trim();
+
+        const quantity = Number(qtyRaw);
+        const wholesale = Number(wholesaleRaw);
+        const retail = retailRaw === "" ? null : Number(retailRaw);
+
+        if (
+            !product_id ||
+            qtyRaw === "" || Number.isNaN(quantity) ||
+            wholesaleRaw === "" || Number.isNaN(wholesale) ||
+            (retail !== null && Number.isNaN(retail))
+        ) {
+            Swal.fire({ title: "Սխալ", text: "Լրացրեք վավեր թվային արժեքներ։", icon: "error" });
+            return;
+        }
+
+        fetch(`/v1/instances/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ product_id, quantity, wholesale, retail })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    Swal.fire({ title: "Սխալ", text: data.error, icon: "error" });
+                } else {
+                    Swal.fire({ title: "Փոփոխությունները պահպանվել են", icon: "success", timer: 1500, showConfirmButton: false });
+                    const modalEl = document.getElementById("editInstanceModal");
+                    const modal = bootstrap.Modal.getInstance(modalEl);
+                    if (modal) modal.hide();
+                    loadInstances();
+                }
+            })
+            .catch(err => Swal.fire({ title: "Չհաջողվեց պահպանել փոփոխությունները", text: err.message, icon: "error" }));
+    }
+
     // Delete instance with confirmation
     function deleteInstance(id) {
         Swal.fire({
@@ -531,7 +642,7 @@
     // Stop fighting modals or search inputs
     document.addEventListener("click", e => {
         const active = document.activeElement;
-        const insideModal = active.closest(".modal.show");
+        const insideModal = Boolean(document.querySelector(".modal.show")) || Boolean(e.target.closest(".modal"));
         const insideSearch = active.closest("#productSearch, #instanceSearch");
 
         if (!insideModal && !insideSearch) {

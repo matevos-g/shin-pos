@@ -83,17 +83,26 @@ router.post("/", async (req, res) => {
 router.put("/:id", async (req, res) => {
     try {
         const { id } = req.params;
-        const { product_id, vendor_id, quantity, wholesale, retail } = req.body;
+        const { product_id, quantity, wholesale, retail } = req.body;
 
-        if (!product_id || !vendor_id || quantity == null || wholesale == null) {
+        const qtyNum = Number(quantity);
+        const wholesaleNum = Number(wholesale);
+        const retailNum = (retail === "" || retail == null) ? null : Number(retail);
+
+        if (
+            !product_id ||
+            quantity === "" || quantity == null || Number.isNaN(qtyNum) ||
+            wholesale === "" || wholesale == null || Number.isNaN(wholesaleNum) ||
+            (retailNum !== null && Number.isNaN(retailNum))
+        ) {
             return res.status(400).json({
-                error: "product_id, vendor_id, quantity, and wholesale are required"
+                error: "product_id, valid quantity, and valid wholesale are required"
             });
         }
 
         const [result] = await db.query(
             "UPDATE instances SET product_id = ?, quantity = ?, wholesale = ?, retail = ? WHERE id = ?",
-            [product_id, quantity, wholesale, retail || null, id]
+            [product_id, qtyNum, wholesaleNum, retailNum, id]
         );
 
         if (result.affectedRows === 0) {

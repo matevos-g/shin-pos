@@ -79,20 +79,18 @@
         // Sales needs date fields
         if (type === "sales") {
             document.querySelectorAll(".date-fields").forEach(f => f.classList.remove("d-none"));
-            new bootstrap.Modal(document.getElementById("reportModal")).show();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById("reportModal")).show();
             return;
         }
 
-        // Dept needs vendor select
-// Dept needs vendor select + date fields
+        // Dept needs vendor select + date fields
         if (type === "dept") {
             document.querySelectorAll(".date-fields").forEach(f => f.classList.remove("d-none"));
             document.querySelector(".vendor-field").classList.remove("d-none");
             loadVendors();
-            new bootstrap.Modal(document.getElementById("reportModal")).show();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById("reportModal")).show();
             return;
         }
-
 
         // Products → open link directly (no modal)
         if (type === "products") {
@@ -106,9 +104,14 @@
         const vendor = document.getElementById("report-vendor").value;
 
         let url = `/v1/report?type=${currentType}`;
-        if (start) url += `&start=${start}`;
-        if (end) url += `&end=${end}`;
-        if (vendor) url += `&vendor=${vendor}`;
+        if (currentType === "sales") {
+            if (start) url += `&start=${start}`;
+            if (end) url += `&end=${end}`;
+        } else if (currentType === "dept") {
+            if (start) url += `&start=${start}`;
+            if (end) url += `&end=${end}`;
+            if (vendor) url += `&vendor=${vendor}`;
+        }
 
         window.open(url, "_blank");
 

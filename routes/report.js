@@ -3,10 +3,120 @@ const router = express.Router();
 const db = require("../db");
 const pdf = require("html-pdf");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
+const { execFile } = require("child_process");
+const { pathToFileURL } = require("url");
+const { v4: uuidv4 } = require("uuid");
+
+function findBrowserExecutable() {
+    let candidates = [];
+    if (process.platform === "darwin") {
+        candidates = [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+            "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+        ];
+    } else if (process.platform === "win32") {
+        candidates = [
+            "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+            "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+            "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+            "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+        ];
+    } else if (process.platform === "linux") {
+        candidates = [
+            "/usr/bin/google-chrome",
+            "/usr/bin/chromium",
+            "/usr/bin/chromium-browser",
+        ];
+    }
+
+    return candidates.find(p => fs.existsSync(p)) || null;
+}
+
+async function sendPdf(res, bodyHtml, filename) {
+    const fullHtml = `<!doctype html>
+<html lang="hy">
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: Arial, sans-serif; }
+  </style>
+</head>
+<body>
+${bodyHtml}
+</body>
+</html>`;
+
+    const browserPath = findBrowserExecutable();
+    if (browserPath) {
+        const tmpHtml = path.join(os.tmpdir(), `pos-report-${uuidv4()}.html`);
+        const tmpPdf = path.join(os.tmpdir(), `pos-report-${uuidv4()}.pdf`);
+        try {
+            await fs.promises.writeFile(tmpHtml, fullHtml, "utf8");
+            await new Promise((resolve, reject) => {
+                execFile(
+                    browserPath,
+                    [
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-pdf-header-footer",
+                        "--print-to-pdf-no-header",
+                        `--print-to-pdf=${tmpPdf}`,
+                        pathToFileURL(tmpHtml).href,
+                    ],
+                    { windowsHide: true, timeout: 300000, maxBuffer: 20 * 1024 * 1024 },
+                    (err) => {
+                        if (err) return reject(err);
+                        resolve();
+                    }
+                );
+            });
+            await fs.promises.unlink(tmpHtml).catch(() => {});
+
+            res.setHeader("Content-Type", "application/pdf");
+            res.setHeader("Content-Disposition", `inline; filename=${filename}`);
+            await new Promise((resolve, reject) => {
+                res.sendFile(tmpPdf, (err) => {
+                    fs.promises.unlink(tmpPdf).catch(() => {});
+                    if (err) return reject(err);
+                    resolve();
+                });
+            });
+            return;
+        } catch (err) {
+            await fs.promises.unlink(tmpHtml).catch(() => {});
+            await fs.promises.unlink(tmpPdf).catch(() => {});
+            throw err;
+        }
+    }
+
+    const buffer = await new Promise((resolve, reject) => {
+        pdf.create(fullHtml, {
+            format: "A4",
+            timeout: 300000,
+            childProcessOptions: {
+                windowsHide: true
+            }
+        }).toBuffer((err, buf) => {
+            if (err) return reject(err);
+            resolve(buf);
+        });
+    });
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `inline; filename=${filename}`);
+    res.send(buffer);
+}
 
 router.get("/", async (req, res) => {
     try {
+        req.setTimeout(300000);
+        res.setTimeout(300000);
+
         const { type, start, end, order_id } = req.query;
         if (!type) return res.status(400).json({ error: "type is required" });
 
@@ -252,6 +362,18 @@ router.get("/", async (req, res) => {
           query += " ORDER BY d.created_at ASC";
 
             const [rows] = await db.query(query, params);
+            const paymentsByDept = {};
+            if (rows.length > 0) {
+                const deptIds = rows.map(r => r.id);
+                const [allPayments] = await db.query(
+                    "SELECT * FROM dept_payments WHERE dept_id IN (?) ORDER BY created_at ASC",
+                    [deptIds]
+                );
+                allPayments.forEach(pmt => {
+                    if (!paymentsByDept[pmt.dept_id]) paymentsByDept[pmt.dept_id] = [];
+                    paymentsByDept[pmt.dept_id].push(pmt);
+                });
+            }
             let totalDebt = 0;
 
             html += `
@@ -280,10 +402,7 @@ router.get("/", async (req, res) => {
           </tr>
         `;
 
-                const [payments] = await db.query(
-                    "SELECT * FROM dept_payments WHERE dept_id = ? ORDER BY created_at ASC",
-                    [r.id]
-                );
+                const payments = paymentsByDept[r.id] || [];
                 if (payments.length) {
                     html += `
             <tr>
@@ -313,12 +432,7 @@ router.get("/", async (req, res) => {
         } else return res.status(400).json({ error: "Unknown report type" });
 
         // --- Generate PDF ---
-        pdf.create(html, { format: "A4" }).toStream((err, stream) => {
-            if (err) return res.status(500).json({ error: err.message });
-            res.setHeader("Content-Type", "application/pdf");
-            res.setHeader("Content-Disposition", `inline; filename=${type}-report.pdf`);
-            stream.pipe(res);
-        });
+        await sendPdf(res, html, `${type}-report.pdf`);
     } catch (err) {
         console.error("❌ REPORT ERROR", err);
         res.status(500).json({ error: err.message });
