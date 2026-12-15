@@ -1,0 +1,36 @@
+:root {
+  --bs-table-active-bg: var(--bs-primary) !important;
+}
+.table-active {
+  --bs-table-color-state: #fff; /* white text for contrast */
+  --bs-table-bg-state: var(--bs-primary) !important;
+  color: var(--bs-table-color-state) !important;
+  background-color: var(--bs-table-bg-state) !important;
+}
+
+
+body {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f8f9fa;
+}
+.btn-square {
+    aspect-ratio: 1 / 1;   /* keep 1:1 ratio */
+    width: 100%;           /* fill column width */
+    display: flex;
+    font-size: 1.5rem;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+.btn-square i {
+    font-size: 3rem;
+    margin-bottom: 0.5rem;
+}
+.keyboard-selected {
+    background-color: #007bff !important;
+    color: #fff !important;
+    font-weight: 600;
+}

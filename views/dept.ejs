@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="hy">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%- include('defaults/header') %>
+    <title>Առևտրի Համակարգ</title>
+</head>
+<body class="bg-secondary">
+<%- include('defaults/loading') %>
+<%- include('defaults/back') %>
+
+<div class="container-fluid pt-5">
+    <div class="row" style="height: 90vh">
+        <!-- Left side: Products list -->
+        <div class="col-6">
+            <div class="card h-100">
+                <div class="card-header bg-danger text-white">Ներմուծողներ</div>
+                <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
+                    <div id="vendor-buttons" class="list-group">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Right: Receipt -->
+        <div class="col-md-6 d-flex flex-column">
+            <div class="card flex-grow-1 mb-3">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <span id="debt-header-title">Պարտքեր</span>
+                    <button id="batch-pay-btn" class="btn btn-warning btn-sm" style="display: none;">
+                        Վճարել Բոլորը
+                    </button>
+                </div>
+
+                <div class="card-body p-0 d-flex flex-column">
+                    <div class="table-responsive p-2 flex-grow-1" style="max-height: 400px; overflow-y: auto; background-color: white">
+                        <table class="table table-sm table-striped mb-0">
+                            <thead>
+                            <tr>
+                                <th class="text-center"></th>
+                                <th class="text-center">Ապրանք</th>
+                                <th class="text-center">Քանակ</th>
+                                <th class="text-center">Ինքնարժեք</th>
+                                <th class="text-center">Պարտք</th>
+                                <th class="text-center"></th>
+                            </tr>
+                            </thead>
+                            <tbody id="receipt-list"></tbody>
+                            <tfoot>
+                            <tr class="fw-bold bg-light">
+                                <td colspan="3" class="text-end">Ընդամենը:</td>
+                                <td class="text-center" id="total-debt">0.00</td>
+                                <td></td>
+                            </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Totals -->
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="mb-3 fs-2">Կատարել Վճարում</h3>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="me-2 fw-bold fs-4">Ապրանք:</label>
+                        <input type="text" class="form-control form-control-sm w-50" disabled id="receipt-product">
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <label class="me-2 fw-bold fs-4">Գումար:</label>
+                        <input type="number" class="form-control form-control-sm w-50" id="receipt-total-sec" value="0">
+                    </div>
+                    <button class="btn btn-success w-100" id="confirm-order">Հաստատել Վճարումը</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let selectedVendor = null;
+    let selectedDept = null;
+    let selectedDeptRemaining = 0; // track remaining balance
+
+    // Load vendors
+    function loadVendors() {
+        fetch("/v1/vendors")
+            .then(res => res.json())
+            .then(vendors => {
+                const list = document.getElementById("vendor-buttons");
+                list.innerHTML = "";
+                vendors.forEach(v => {
+                    const btn = document.createElement("button");
+                    btn.classList.add("list-group-item", "list-group-item-action");
+                    btn.textContent = v.name;
+                    btn.dataset.id = v.id;
+                    btn.onclick = () => {
+                        selectedVendor = v.id;
+                        loadDepts(v.id, v.name);
+                        console.log(v.id, v.name)
+                    };
+                    list.appendChild(btn);
+                });
+            });
+    }
+    function loadDepts(vendorId, vendorName = null) {
+        if (vendorName) {
+            document.getElementById("debt-header-title").textContent = `Պարտքեր — ${vendorName}`;
+        }
+        fetch(`/v1/dept/vendor/${vendorId}`)
+            .then(res => res.json())
+            .then(depts => {
+                const tbody = document.getElementById("receipt-list");
+                const totalField = document.getElementById("total-debt");
+                tbody.innerHTML = "";
+                let total = 0;
+
+                if (!depts || depts.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Պարտքեր չկան</td></tr>`;
+                    totalField.textContent = "0.00";
+                    return;
+                }
+
+                depts.forEach(d => {
+                    const remaining = (d.total - (d.paid_so_far || 0));
+                    total += remaining;
+
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+        <td class="text-center"><input type="checkbox" class="form-check-input debt-checkbox" data-id="${d.id}" data-remaining="${remaining}"></td>
+        <td class="text-center">
+            ${d.product_name}
+        </td>
+        <td class="text-center">${d.quantity}</td>
+        <td class="text-center">${d.wholesale}</td>
+        <td class="text-center">${remaining.toFixed(2)}</td>
+        <td class="text-center">
+            <button class="btn btn-success btn-sm"
+              onclick="selectDept('${d.id}', '${d.product_name}', ${remaining.toFixed(2)})">
+              Վճարել
+            </button>
+        </td>
+    `;
+                    tbody.appendChild(tr);
+                });
+
+
+                totalField.textContent = total.toFixed(2);
+            });
+    }
+
+    // Select dept for payment
+    function selectDept(id, productName, remaining) {
+        selectedDept = id;
+        selectedDeptRemaining = Number(remaining);
+        document.getElementById("receipt-product").value = productName;
+        document.getElementById("receipt-total-sec").value = remaining.toFixed(2);
+    }
+
+    // --- Enter key validation + auto submit ---
+    (function setupPaymentFieldFlow() {
+        const form = document.querySelector(".card-body"); // the payment card
+        const input = document.getElementById("receipt-total-sec");
+        const button = document.getElementById("confirm-order");
+
+        // Basic validation: must be positive and not empty
+        function validateField() {
+            const val = Number(input.value);
+            if (!val || val <= 0) {
+                input.classList.add("is-invalid");
+                return false;
+            }
+            input.classList.remove("is-invalid");
+            return true;
+        }
+
+        // Press Enter → validate → trigger payment if valid
+        input.addEventListener("keydown", e => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                if (validateField()) {
+                    button.click();
+                }
+            }
+        });
+
+        // Remove invalid style when typing
+        input.addEventListener("input", () => input.classList.remove("is-invalid"));
+
+        // Click anywhere to focus amount field if nothing is focused
+        document.addEventListener("click", e => {
+            const active = document.activeElement;
+            if (active !== input && !active.closest(".swal2-container")) {
+                input.focus();
+            }
+        });
+    })();
+
+
+    // Confirm payment (partial)
+    document.getElementById("confirm-order").addEventListener("click", () => {
+        if (!selectedDept) {
+            return Swal.fire({ title: "Սխալ", text: "Նախ ընտրեք պարտք", icon: "error" });
+        }
+
+        const amount = Number(document.getElementById("receipt-total-sec").value);
+        if (!amount || amount <= 0) {
+            return Swal.fire({ title: "Սխալ", text: "Մուտքագրեք ճիշտ գումար", icon: "error" });
+        }
+        if (amount > selectedDeptRemaining) {
+            return Swal.fire({ title: "Սխալ", text: "Գումարը գերազանցում է մնացորդը", icon: "error" });
+        }
+
+        fetch(`/v1/dept/${selectedDept}/payments`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ amount })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    Swal.fire({ title: "Սխալ", text: data.error, icon: "error" });
+                } else {
+                    Swal.fire({ title: "Վճարումը հաջողվեց", icon: "success" });
+                    document.getElementById("receipt-product").value = "";
+                    document.getElementById("receipt-total-sec").value = 0;
+                    selectedDept = null;
+                    loadDepts(selectedVendor); // refresh vendor’s debts
+                }
+            });
+    });
+
+    document.addEventListener("change", e => {
+        if (!e.target.classList.contains("debt-checkbox")) return;
+
+        const anyChecked = document.querySelectorAll(".debt-checkbox:checked").length > 0;
+        document.getElementById("batch-pay-btn").style.display = anyChecked ? "block" : "none";
+    });
+
+    document.getElementById("batch-pay-btn").addEventListener("click", async () => {
+        const selected = Array.from(document.querySelectorAll(".debt-checkbox:checked"));
+        if (selected.length === 0) return;
+
+        Swal.fire({
+            title: `Վճարե՞լ ${selected.length} պարտքեր ամբողջությամբ`,
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "Այո",
+            cancelButtonText: "Ոչ"
+        }).then(async result => {
+            if (!result.isConfirmed) return;
+
+            for (const box of selected) {
+                const id = box.dataset.id;
+                const remaining = parseFloat(box.dataset.remaining);
+                try {
+                    await fetch(`/v1/dept/${id}/payments`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ amount: remaining })
+                    });
+                } catch (err) {
+                    console.error("Payment failed for", id, err);
+                }
+            }
+
+            Swal.fire({
+                icon: "success",
+                title: "Բոլորը վճարվեցին",
+                timer: 1500,
+                showConfirmButton: false
+            });
+
+            document.getElementById("batch-pay-btn").style.display = "none";
+            loadDepts(selectedVendor);
+        });
+    });
+
+    (function setupVendorNavigation() {
+        const list = document.getElementById("vendor-buttons");
+        let selectedIndex = -1;
+        let lastLoadedIndex = -1;
+
+        function highlightItem(index) {
+            const buttons = list.querySelectorAll(".list-group-item");
+            buttons.forEach((btn, i) => {
+                if (i === index) {
+                    btn.classList.add("keyboard-selected");
+                    btn.scrollIntoView({ block: "nearest" });
+                } else {
+                    btn.classList.remove("keyboard-selected");
+                }
+            });
+
+            // Auto-load debts when highlighted vendor changes
+            if (index !== lastLoadedIndex && buttons[index]) {
+                const vendorName = buttons[index].textContent;
+                const vendor = Array.from(buttons).find((b, i) => i === index);
+                selectedVendor = vendor.dataset.id; // we’ll set this below
+                loadDepts(selectedVendor, vendorName);
+                lastLoadedIndex = index;
+            }
+        }
+
+        document.addEventListener("keydown", e => {
+            const buttons = list.querySelectorAll(".list-group-item");
+            if (buttons.length === 0) return;
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                selectedIndex = (selectedIndex + 1) % buttons.length;
+                highlightItem(selectedIndex);
+            }
+
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+                selectedIndex = (selectedIndex - 1 + buttons.length) % buttons.length;
+                highlightItem(selectedIndex);
+            }
+
+            // Enter still works, but not required
+            if (e.key === "Enter") {
+                if (selectedIndex >= 0 && selectedIndex < buttons.length) {
+                    buttons[selectedIndex].click();
+                }
+            }
+        });
+    })();
+
+
+
+    // Init
+    loadVendors();
+</script>
+
+</body>
+</html>

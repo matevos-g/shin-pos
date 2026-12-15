@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="hy">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%- include('defaults/header') %>
+    <title>Հաշվետվություններ</title>
+</head>
+<body>
+<%- include('defaults/back') %>
+
+<div class="container pt-5">
+    <div class="row g-3">
+        <!-- Sales -->
+        <div class="col-md-4">
+            <button class="btn btn-primary w-100" onclick="openReportModal('sales')">
+                Վաճառքի հաշվետվություն
+            </button>
+        </div>
+        <!-- Products -->
+        <div class="col-md-4">
+            <button class="btn btn-success w-100" onclick="openReportModal('products')">
+                Պահեստ
+            </button>
+        </div>
+        <!-- Vendors -->
+        <div class="col-md-4">
+            <button class="btn btn-warning w-100" onclick="openReportModal('dept')">
+                Պարտքեր
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="reportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Սահմանել Պարամետրեր</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="reportForm">
+                    <input type="hidden" id="report-type">
+                    <div class="mb-3 date-fields d-none">
+                        <label class="form-label">Սկիզբ</label>
+                        <input type="date" class="form-control" id="report-start">
+                    </div>
+                    <div class="mb-3 date-fields d-none">
+                        <label class="form-label">Ավարտ</label>
+                        <input type="date" class="form-control" id="report-end">
+                    </div>
+                    <div class="mb-3 vendor-field d-none">
+                        <label class="form-label">Ներմուծող</label>
+                        <select id="report-vendor" class="form-select"></select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Փակել</button>
+                <button class="btn btn-primary" onclick="generateReportLink()">Ստեղծել Հղում</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentType = null;
+
+    function openReportModal(type) {
+        currentType = type;
+        document.getElementById("report-type").value = type;
+
+        // hide everything by default
+        document.querySelectorAll(".date-fields").forEach(f => f.classList.add("d-none"));
+        document.querySelector(".vendor-field").classList.add("d-none");
+
+        // Sales needs date fields
+        if (type === "sales") {
+            document.querySelectorAll(".date-fields").forEach(f => f.classList.remove("d-none"));
+            new bootstrap.Modal(document.getElementById("reportModal")).show();
+            return;
+        }
+
+        // Dept needs vendor select
+// Dept needs vendor select + date fields
+        if (type === "dept") {
+            document.querySelectorAll(".date-fields").forEach(f => f.classList.remove("d-none"));
+            document.querySelector(".vendor-field").classList.remove("d-none");
+            loadVendors();
+            new bootstrap.Modal(document.getElementById("reportModal")).show();
+            return;
+        }
+
+
+        // Products → open link directly (no modal)
+        if (type === "products") {
+            generateReportLink();
+        }
+    }
+
+    function generateReportLink() {
+        const start = document.getElementById("report-start").value;
+        const end = document.getElementById("report-end").value;
+        const vendor = document.getElementById("report-vendor").value;
+
+        let url = `/v1/report?type=${currentType}`;
+        if (start) url += `&start=${start}`;
+        if (end) url += `&end=${end}`;
+        if (vendor) url += `&vendor=${vendor}`;
+
+        window.open(url, "_blank");
+
+        // close modal if open
+        const modalEl = document.getElementById("reportModal");
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+    }
+
+    // --- Smart navigation inside modal form ---
+    (function setupReportFormFlow() {
+        const form = document.getElementById("reportForm");
+
+        function activeInputs() {
+            return Array.from(
+                form.querySelectorAll("input:not([disabled]):not([type=hidden]):not(.d-none input), select:not([disabled]):not(.d-none)")
+            ).filter(el => el.offsetParent !== null); // only visible ones
+        }
+
+        function validateField(f) {
+            const val = f.value.trim?.() ?? f.value;
+            if (!val) {
+                f.classList.add("is-invalid");
+                return false;
+            }
+            f.classList.remove("is-invalid");
+            return true;
+        }
+
+        function focusNext(current) {
+            const fields = activeInputs();
+            const idx = fields.indexOf(current);
+            if (idx >= 0 && idx < fields.length - 1) {
+                fields[idx + 1].focus();
+            } else {
+                // all filled → trigger Generate button
+                const allValid = fields.every(validateField);
+                if (allValid) generateReportLink();
+            }
+        }
+
+        form.addEventListener("keydown", e => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                const current = e.target;
+                const fields = activeInputs();
+                if (fields.includes(current)) {
+                    if (validateField(current)) focusNext(current);
+                }
+            }
+        });
+
+        // remove invalid class on typing/select change
+        form.addEventListener("input", e => e.target.classList.remove("is-invalid"));
+        form.addEventListener("change", e => e.target.classList.remove("is-invalid"));
+
+        // when modal shown → focus first visible field automatically
+        const modalEl = document.getElementById("reportModal");
+        modalEl.addEventListener("shown.bs.modal", () => {
+            const fields = activeInputs();
+            if (fields.length) fields[0].focus();
+        });
+
+        // clicking empty space while modal open → refocus first field
+        document.addEventListener("click", e => {
+            const modalVisible = modalEl.classList.contains("show");
+            if (!modalVisible) return;
+            const fields = activeInputs();
+            const active = document.activeElement;
+            if (!fields.includes(active) && !e.target.closest(".modal")) {
+                if (fields.length) fields[0].focus();
+            }
+        });
+    })();
+
+
+    function loadVendors() {
+        fetch("/v1/vendors")
+            .then(res => res.json())
+            .then(data => {
+                const sel = document.getElementById("report-vendor");
+                sel.innerHTML = '<option value="">-- Ընտրել Ներմուծող --</option>';
+                data.forEach(v => {
+                    sel.innerHTML += `<option value="${v.id}">${v.name}</option>`;
+                });
+            });
+    }
+</script>
+
+</body>
+</html>

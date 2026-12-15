@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="hy">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%- include('defaults/header') %>
+    <title>Առևտրի Համակարգ</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="bg-secondary">
+<%- include('defaults/loading') %>
+<%- include('defaults/back') %>
+
+<div class="container-fluid pt-5">
+    <div class="row" style="height: 90vh">
+        <!-- Left side: Products list -->
+        <div class="col-3">
+            <div class="card h-100">
+                <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                    <span>Ապրանքներ</span>
+                    <input id="productSearch" type="text" class="form-control form-control-sm w-50"
+                           placeholder="Փնտրել..." oninput="filterProducts()">
+                </div>
+                <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
+                    <div id="product-buttons" class="list-group">
+                        <!-- Buttons will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle: Add new instance -->
+        <div class="col-5">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">Մանրամասններ</div>
+                <div class="card-body d-flex flex-column">
+                    <form id="instanceForm" class="d-flex flex-column flex-grow-1">
+                        <input type="hidden" id="productId">
+
+                        <div class="mb-4">
+                            <label class="form-label">Ապրանքի Անվանում</label>
+                            <input type="text" class="form-control" id="productName" disabled>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Ներմուծող</label>
+                            <select id="vendorSelect" class="form-select" required>
+                                <option value="">-- Ընտրել Ներմուծող --</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Քանակ</label>
+                            <input type="text" class="form-control" id="productQuantity" inputmode="decimal" lang="en">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Ինքնարժեք</label>
+                            <input type="text" class="form-control" id="productWholesale" inputmode="decimal" lang="en">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Վաճառքի գին</label>
+                            <input type="text" class="form-control" id="productRetail" inputmode="decimal" lang="en">
+                        </div>
+
+
+
+                        <div class="d-flex gap-2 mt-auto">
+                            <div class="d-flex gap-2 mt-auto">
+                                <button type="submit" class="btn btn-primary flex-fill">Ավելացնել Ապրանքը</button>
+                                <button type="button" class="btn btn-secondary flex-fill" onclick="openConfirmModal()">Հաստատել</button>
+                            </div>
+
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+        <!-- Right: Instance list -->
+        <div class="col-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <span>Ապրանքների միավոր</span>
+                    <input id="instanceSearch" type="text" class="form-control form-control-sm w-50"
+                           placeholder="Փնտրել..." oninput="filterInstances()">
+                </div>
+                <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
+                    <div class="table-responsive p-2 flex-grow-1" style="background-color: white">
+                        <table class="table table-sm table-striped mb-0">
+                            <thead>
+                            <tr>
+                                <th class="text-center">Անվանում</th>
+                                <th class="text-center">Քանակ</th>
+                                <th class="text-center">Ինքնարժեք</th>
+                                <th class="text-center">Վաճառք</th>
+                                <th class="text-center"></th>
+                            </tr>
+                            </thead>
+                            <tbody id="instance-list">
+                            <!-- Instances will be loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Confirm Batch Modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Ավելացված ապրանքներ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Փակել"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-sm mb-0 align-middle">
+                        <thead>
+                        <tr>
+                            <th>Ապրանք</th>
+                            <th>Ներմուծող</th>
+                            <th>Քանակ</th>
+                            <th>Ինքնարժեք</th>
+                            <th>Վաճառք</th>
+                            <th class="text-center">Գործողություն</th>
+                        </tr>
+                        </thead>
+                        <tbody id="confirm-list">
+                        <tr><td colspan="6" class="text-center text-muted">Դատարկ է</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer d-flex justify-content-between">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Փակել</button>
+                <button type="button" class="btn btn-success" onclick="confirmBatch()">Հաստատել</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+    let productMap = {};  // { productId: productName }
+    let vendorMap = {};   // { vendorId: vendorName }
+    const cart = [];
+
+
+    // Load products
+    function loadProducts() {
+        return fetch("/v1/products")
+            .then(res => res.json())
+            .then(products => {
+                const container = document.getElementById("product-buttons");
+                container.innerHTML = "";
+                products.forEach(p => {
+                    productMap[p.id] = p.name;
+
+                    const btn = document.createElement("button");
+                    btn.classList.add("list-group-item", "list-group-item-action");
+                    btn.textContent = p.name;
+                    btn.onclick = () => {
+                        document.getElementById("productId").value = p.id;
+                        document.getElementById("productName").value = p.name;
+                    };
+                    container.appendChild(btn);
+                });
+            })
+            .catch(err => Swal.fire({ title: "Սխալ", text: err.message, icon: "error" }));
+    }
+
+    // Load vendors
+    function loadVendors() {
+        return fetch("/v1/vendors")
+            .then(res => res.json())
+            .then(vendors => {
+                const select = document.getElementById("vendorSelect");
+                select.innerHTML = '<option value="">-- Ընտրել Ներմուծող --</option>';
+                vendors.forEach(v => {
+                    vendorMap[v.id] = v.name;
+                    const opt = document.createElement("option");
+                    opt.value = v.id;
+                    opt.textContent = v.name;
+                    select.appendChild(opt);
+                });
+            })
+            .catch(err => Swal.fire({ title: "Սխալ", text: err.message, icon: "error" }));
+    }
+
+
+    function filterInstances() {
+        const searchValue = document.getElementById("instanceSearch").value.toLowerCase();
+        const rows = document.querySelectorAll("#instance-list tr");
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            const firstCell = row.querySelector("td"); // usually the product name
+            const matchText = firstCell ? firstCell.textContent.toLowerCase() : text;
+            const match = matchText.startsWith(searchValue);
+            row.style.display = match ? "" : "none";
+        });
+    }
+
+
+    // Load instances
+    function loadInstances() {
+    fetch("/v1/instances")
+        .then(res => res.json())
+        .then(instances => {
+            const tbody = document.getElementById("instance-list");
+            tbody.innerHTML = "";
+
+            instances
+                .filter(i => Number(i.quantity) > 0) // only show items actually in stock
+                .forEach(i => {
+                    const productName = productMap[i.product_id] || "Անհայտ ապրանք";
+
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+    <td class="text-center">${productName}</td>
+    <td class="text-center">${i.quantity}</td>
+    <td class="text-center">${i.wholesale}</td>
+    <td class="text-center">${i.retail ?? ""}</td>
+    <td class="text-center">
+        <button class="btn btn-danger btn-sm" onclick="deleteInstance('${i.id}')">
+            <i class="bi bi-trash3-fill"></i>
+        </button>
+    </td>
+`;
+
+                    tbody.appendChild(tr);
+                });
+
+            if (tbody.children.length === 0) {
+                const emptyRow = document.createElement("tr");
+                emptyRow.innerHTML = `
+                    <td colspan="4" class="text-center text-muted">Առկա ապրանքներ չկան</td>
+                `;
+                tbody.appendChild(emptyRow);
+            }
+        })
+        .catch(err => Swal.fire({ title: "Սխալ", text: err.message, icon: "error" }));
+    }
+
+    // Submit instance form
+    // const cart = []; // imaginary receipt
+
+    document.getElementById("instanceForm").addEventListener("submit", e => {
+        e.preventDefault();
+
+        const product_id = document.getElementById("productId").value;
+        const vendor_id = document.getElementById("vendorSelect").value;
+        const quantity = parseFloat(document.getElementById("productQuantity").value) || 0;
+        const wholesale = parseFloat(document.getElementById("productWholesale").value) || 0;
+        const retail = parseFloat(document.getElementById("productRetail").value) || 0;
+
+
+        if (!product_id || !vendor_id) {
+            Swal.fire({ title: "Սխալ", text: "Ընտրեք ապրանք և ներմուծող", icon: "error" });
+            return;
+        }
+
+        cart.push({
+            product_id,
+            vendor_id,
+            quantity,
+            wholesale,
+            retail,
+            product: document.getElementById("productName").value,
+            vendor: vendorMap[vendor_id] || "Անհայտ"
+        });
+
+        Swal.fire({
+            icon: "success",
+            title: "Ավելացվեց ցուցակին",
+            timer: 1000,
+            showConfirmButton: false
+        });
+
+        // Reset fields but keep vendor
+        const vendorKeep = vendor_id;
+        e.target.reset();
+        document.getElementById("vendorSelect").value = vendorKeep;
+    });
+
+    function openConfirmModal() {
+        updateConfirmTable(); // refresh table content
+        console.log(cart)
+        const modal = new bootstrap.Modal(document.getElementById("confirmModal"));
+        modal.show();
+    }
+    function updateConfirmTable() {
+        const tbody = document.getElementById("confirm-list");
+        tbody.innerHTML = "";
+
+        if (cart.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Դատարկ է</td></tr>';
+            return;
+        }
+
+        let total = 0;
+
+        cart.forEach((item, index) => {
+            const qty = Number(item.quantity) || 0;
+            const wholesale = Number(item.wholesale) || 0;
+            total += qty * wholesale;
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+<td>
+  ${item.product}
+</td>
+<td>
+  ${item.vendor}
+</td>
+<td>
+  <input type="text" value="${item.quantity}" class="form-control form-control-sm text-end"
+         inputmode="decimal" lang="en"
+         onchange="cart[${index}].quantity = parseFloat(this.value) || 0; updateConfirmTable();">
+</td>
+<td>
+  <input type="text" value="${item.wholesale}" class="form-control form-control-sm text-end"
+         inputmode="decimal" lang="en"
+         onchange="cart[${index}].wholesale = parseFloat(this.value) || 0; updateConfirmTable();">
+</td>
+<td>
+  <input type="text" value="${item.retail}" class="form-control form-control-sm text-end"
+         inputmode="decimal" lang="en"
+         onchange="cart[${index}].retail = parseFloat(this.value) || 0; updateConfirmTable();">
+</td>
+<td>
+<button class="btn btn-danger" onclick="removeFromCart(${index})">
+  <i class="bi bi-trash"></i>
+</button>
+</td>
+`;
+
+            tbody.appendChild(tr);
+        });
+
+        // --- Total Row ---
+        const totalRow = document.createElement("tr");
+        totalRow.classList.add("fw-bold", "bg-light");
+        totalRow.innerHTML = `
+        <td colspan="4" class="text-end">Ընդհանուր Գին:</td>
+        <td colspan="2" class="text-end">${total.toFixed(2)} ֏</td>
+    `;
+        tbody.appendChild(totalRow);
+    }
+
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        updateConfirmTable()
+    }
+
+    async function confirmBatch() {
+        if (cart.length === 0) {
+            Swal.fire({ icon: "error", title: "Ցուցակը դատարկ է" });
+            return;
+        }
+
+        Swal.fire({
+            title: "Հաստատել բոլոր ապրանքների ավելացումը?",
+            showCancelButton: true,
+            confirmButtonText: "Այո",
+            cancelButtonText: "Ոչ",
+        }).then(async (res) => {
+            if (!res.isConfirmed) return;
+
+            for (const item of cart) {
+                await fetch("/v1/instances", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        product_id: item.product_id,
+                        vendor_id: item.vendor_id,
+                        quantity: item.quantity,
+                        wholesale: item.wholesale,
+                        retail: item.retail
+                    })
+                });
+            }
+
+            Swal.fire({
+                icon: "success",
+                title: "Բոլոր ապրանքները ավելացվեցին",
+                timer: 1500,
+                showConfirmButton: false
+            });
+
+            cart.length = 0; // empty array
+            document.getElementById("confirm-list").innerHTML =
+                '<tr><td colspan="6" class="text-center text-muted">Դատարկ է</td></tr>';
+
+            loadInstances();
+        });
+    }
+
+    function updateRecentModal() {
+        const tbody = document.getElementById("recent-list");
+        tbody.innerHTML = "";
+
+        if (recentlyAdded.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Դատարկ է</td></tr>';
+            return;
+        }
+
+        recentlyAdded.forEach(item => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+      <td>${item.product}</td>
+      <td>${item.vendor}</td>
+      <td>${item.quantity}</td>
+      <td>${item.wholesale}</td>
+      <td>${item.retail}</td>
+    `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Delete instance with confirmation
+    function deleteInstance(id) {
+        Swal.fire({
+            title: "Վստա՞հ եք",
+            text: "Այս գործողությունը չի կարող չեղարկվել",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6",
+            confirmButtonText: "Այո, ջնջել",
+            cancelButtonText: "Չեղարկել"
+        }).then(result => {
+            if (result.isConfirmed) {
+                fetch(`/v1/instances/${id}`, { method: "DELETE" })
+                    .then(res => {
+                        if (!res.ok) throw new Error("Ջնջման հարցման սխալ");
+                        return res.json();
+                    })
+                    .then(data => {
+                        if (data.error) {
+                            Swal.fire({ title: "Սխալ", text: data.error, icon: "error" });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Ապրանքը ջնջվեց",
+                                showConfirmButton: false,
+                                timer: 1500
+                            });
+                            loadInstances();
+                        }
+                    })
+                    .catch(err => {
+                        Swal.fire({
+                            title: "Սխալ",
+                            text: err.message || "Չհաջողվեց ջնջել ապրանքը",
+                            icon: "error"
+                        });
+                    });
+            }
+        });
+    }
+
+
+    function filterProducts() {
+        const searchValue = document.getElementById("productSearch").value.toLowerCase();
+        const container = document.getElementById("product-buttons");
+        const buttons = container.querySelectorAll(".list-group-item");
+
+        buttons.forEach(btn => {
+            const text = btn.textContent.toLowerCase();
+            const match = text.startsWith(searchValue);
+            btn.style.display = match ? "" : "none";
+        });
+    }
+
+    // --- Smart Enter navigation + auto-submit ---(function setupFormFlow() {
+    const form = document.getElementById("instanceForm");
+
+    // Only include usable inputs (skip hidden, disabled, buttons)
+    function getActiveFields() {
+        return Array.from(form.querySelectorAll("input, select"))
+            .filter(el =>
+                !el.disabled &&
+                el.type !== "hidden" &&
+                el.tagName !== "BUTTON"
+            );
+    }
+
+    function validateField(f) {
+        const val = f.value.trim?.() ?? "";
+        if (!f.required && val === "") {
+            f.classList.remove("is-invalid");
+            return true;
+        }
+        if (!val) {
+            f.classList.add("is-invalid");
+            return false;
+        }
+        f.classList.remove("is-invalid");
+        return true;
+    }
+
+    function focusNext(current) {
+        const fields = getActiveFields();
+        const idx = fields.indexOf(current);
+        if (idx >= 0 && idx < fields.length - 1) {
+            fields[idx + 1].focus();
+        } else {
+            const allValid = fields.every(validateField);
+            if (allValid) form.requestSubmit();
+        }
+    }
+
+    form.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+            const current = e.target;
+            const fields = getActiveFields();
+            if (fields.includes(current)) {
+                e.preventDefault();
+                if (validateField(current)) focusNext(current);
+            }
+        }
+    });
+
+    // Stop fighting modals or search inputs
+    document.addEventListener("click", e => {
+        const active = document.activeElement;
+        const insideModal = active.closest(".modal.show");
+        const insideSearch = active.closest("#productSearch, #instanceSearch");
+
+        if (!insideModal && !insideSearch) {
+            const fields = getActiveFields();
+            const first = fields.find(f => f.required && !f.value.trim());
+            if (first && !document.querySelector("#productSearch:focus")) {
+                first.focus();
+            }
+        }
+    });
+
+    // Clean invalid styling on typing
+    form.addEventListener("input", e => {
+        if (e.target.classList.contains("is-invalid")) {
+            e.target.classList.remove("is-invalid");
+        }
+    });
+
+    // Initial focus on load
+    window.addEventListener("load", () => {
+        const fields = getActiveFields();
+        const first = fields.find(f => f.required && !f.value.trim());
+        if (first) first.focus();
+    });
+
+    // --- Product search keyboard navigation + auto focus cycle ---
+    (function setupProductNavigation() {
+        const searchInput = document.getElementById("productSearch");
+        const productList = document.getElementById("product-buttons");
+        const form = document.getElementById("instanceForm");
+
+        let selectedIndex = -1;
+
+        function getVisibleButtons() {
+            return Array.from(productList.querySelectorAll(".list-group-item"))
+                .filter(btn => btn.style.display !== "none");
+        }
+
+        function highlightItem(index) {
+            const buttons = getVisibleButtons();
+            buttons.forEach((btn, i) => {
+                if (i === index) {
+                    btn.classList.add("keyboard-selected");
+                    btn.scrollIntoView({ block: "nearest" });
+                } else {
+                    btn.classList.remove("keyboard-selected");
+                }
+            });
+        }
+
+        searchInput.addEventListener("input", () => {
+            selectedIndex = -1;
+            highlightItem(-1);
+        });
+
+        searchInput.addEventListener("keydown", e => {
+            const buttons = getVisibleButtons();
+            if (buttons.length === 0) return;
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                selectedIndex = (selectedIndex + 1) % buttons.length;
+                highlightItem(selectedIndex);
+            }
+
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+                selectedIndex = (selectedIndex - 1 + buttons.length) % buttons.length;
+                highlightItem(selectedIndex);
+            }
+
+            if (e.key === "Enter") {
+                e.preventDefault();
+                const chosen = selectedIndex >= 0 ? buttons[selectedIndex] : buttons[0];
+                if (chosen) {
+                    chosen.click();
+                    // Focus vendor select next
+                    setTimeout(() => {
+                        const vendorSelect = document.getElementById("vendorSelect");
+                        if (vendorSelect) vendorSelect.focus();
+                    }, 80);
+                }
+            }
+        });
+
+        // After submission, go back to search input
+        form.addEventListener("submit", () => {
+            setTimeout(() => {
+                searchInput.focus();
+                searchInput.select();
+            }, 150);
+        });
+    })();
+
+    // --- Keyboard highlight + scroll for Instance Table ---
+    (function setupInstanceTableNavigation() {
+        const searchInput = document.getElementById("instanceSearch");
+        const tbody = document.getElementById("instance-list");
+        let selectedIndex = -1;
+
+        function getVisibleRows() {
+            return Array.from(tbody.querySelectorAll("tr"))
+                .filter(row => row.style.display !== "none");
+        }
+
+        function highlightRow(index) {
+            const rows = getVisibleRows();
+            rows.forEach((row, i) => {
+                if (i === index) {
+                    row.classList.add("table-active");
+                    row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                } else {
+                    row.classList.remove("table-active");
+                }
+            });
+        }
+
+        searchInput.addEventListener("input", () => {
+            selectedIndex = -1;
+            highlightRow(-1);
+        });
+
+        searchInput.addEventListener("keydown", e => {
+            const rows = getVisibleRows();
+            if (rows.length === 0) return;
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                selectedIndex = (selectedIndex + 1) % rows.length;
+                highlightRow(selectedIndex);
+            }
+
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+                selectedIndex = (selectedIndex - 1 + rows.length) % rows.length;
+                highlightRow(selectedIndex);
+            }
+        });
+    })();
+
+
+
+    // Initial load
+    Promise.all([loadProducts(), loadVendors()]).then(loadInstances);
+</script>
+
+</body>
+</html>
