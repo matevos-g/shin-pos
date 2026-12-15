@@ -1,6 +1,9 @@
 @echo off
 setlocal EnableExtensions
 
+set "NO_PAUSE=0"
+if /I "%~1"=="--no-pause" set "NO_PAUSE=1"
+
 set "TASK_NAME=ShinPOS_Daily_Backup"
 set "VBS_PATH=%~dp0run_hidden.vbs"
 
@@ -14,7 +17,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
 
 if errorlevel 1 (
     echo ERROR: Failed to register scheduled task. Try running this script as Administrator.
-    pause
+    if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
 
@@ -22,6 +25,6 @@ echo.
 schtasks /query /tn "%TASK_NAME%" /fo LIST
 echo.
 echo Scheduled task "%TASK_NAME%" registered successfully.
-pause
+if "%NO_PAUSE%"=="0" pause
 exit /b 0
 

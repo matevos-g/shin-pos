@@ -1,6 +1,9 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 
+set "NO_PAUSE=0"
+if /I "%~1"=="--no-pause" set "NO_PAUSE=1"
+
 pushd "%~dp0"
 set "REPO_DIR=%CD%"
 
@@ -207,7 +210,7 @@ if not "%VER_ERR%"=="0" (
 echo.
 echo === Database setup completed successfully! ===
 popd
-pause
+if "%NO_PAUSE%"=="0" pause
 exit /b 0
 
 :find_mysql
@@ -243,6 +246,6 @@ exit /b 0
 echo.
 echo === Database setup FAILED ===
 popd
-pause
+if "%NO_PAUSE%"=="0" pause
 exit /b 1
 

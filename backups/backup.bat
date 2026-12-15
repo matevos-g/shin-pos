@@ -127,6 +127,12 @@ if errorlevel 1 (
     call :log "No changes in backups/pos_full_backup.sql; skipping commit."
 )
 
+git pull --rebase --autostash origin main
+if errorlevel 1 (
+    call :log "ERROR: git pull --rebase origin main failed."
+    goto :fail
+)
+
 git push origin main
 if errorlevel 1 (
     call :log "ERROR: git push origin main failed."

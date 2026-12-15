@@ -1,0 +1,95 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'backups/pos_full_backup.sql'
+      - 'pos_full_backup.sql'
+      - 'backups/backup.log'
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - 'backups/pos_full_backup.sql'
+      - 'pos_full_backup.sql'
+      - 'backups/backup.log'
+  workflow_dispatch:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check JS syntax
+        run: |
+          node --check server.js
+          node --check db.js
+          for f in routes/*.js; do
+            node --check "$f"
+          done
+
+      - name: Check EJS templates and inline scripts
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const ejs = require("ejs");
+          const viewsDir = path.resolve("views");
+          const files = fs.readdirSync(viewsDir).filter(f => f.endsWith(".ejs"));
+          for (const file of files) {
+            const fullPath = path.join(viewsDir, file);
+            const src = fs.readFileSync(fullPath, "utf8");
+            const rendered = ejs.render(src, { pageTitle: "CI" }, { filename: fullPath });
+            const scripts = [...rendered.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+            scripts.forEach((m, idx) => {
+              if (m[1].trim()) {
+                try {
+                  new Function(m[1]);
+                } catch (err) {
+                  console.error("Script syntax error in", file, "block", idx, err.message);
+                  process.exit(1);
+                }
+              }
+            });
+            console.log("OK:", file, "scripts:", scripts.length);
+          }
+          '
+
+  deploy:
+    needs: ci
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [self-hosted, windows]
+    steps:
+      - name: Deploy and restart POS on Windows
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $appDir = if ("${{ vars.POS_APP_DIR }}") { "${{ vars.POS_APP_DIR }}" } else { "C:\POS" }
+          if (-not (Test-Path $appDir)) {
+            throw "App directory not found: $appDir"
+          }
+          Set-Location $appDir
+          git fetch origin main
+          git pull --rebase --autostash origin main
+          npm install --omit=dev
+          npx pm2 describe shin-pos *> $null
+          if ($LASTEXITCODE -eq 0) {
+            npx pm2 restart shin-pos
+          } else {
+            npx pm2 start server.js --name shin-pos
+          }
+          npx pm2 save
+
