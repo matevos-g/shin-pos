@@ -58,7 +58,7 @@ class HdmClient {
                 ? String(options.cashierPin)
                 : String(process.env.HDM_CASHIER_PIN || "");
         this.printMode = options.printMode || process.env.HDM_PRINT_MODE || "P";
-        this.timeoutMs = Number(options.timeoutMs || process.env.HDM_TIMEOUT_MS || 15000);
+        this.timeoutMs = Number(options.timeoutMs || process.env.HDM_TIMEOUT_MS || 60000);
         this.onLog = typeof options.onLog === "function" ? options.onLog : null;
 
         this.sessionKey = null; // Buffer(24)
@@ -108,6 +108,12 @@ class HdmClient {
             Number(bodyObj.paidAmountCard || 0) > 0 &&
             bodyObj.useExtPOS === false;
 
+        const effectiveTimeoutMs = hasCardTerminal
+            ? Math.max(this.timeoutMs, 120000)
+            : [OP_CODES.PRINT_RECEIPT, OP_CODES.PRINT_RETURN, OP_CODES.PRINT_REPORT].includes(opCode)
+                ? Math.max(this.timeoutMs, 60000)
+                : this.timeoutMs;
+
         return new Promise((resolve, reject) => {
             const plainBuf = Buffer.from(JSON.stringify(bodyObj || {}), "utf8");
             const encPayload = encrypt3DesEcb(plainBuf, key24);
@@ -139,7 +145,7 @@ class HdmClient {
                 else resolve(result);
             };
 
-            socket.setTimeout(this.timeoutMs);
+            socket.setTimeout(effectiveTimeoutMs);
 
             socket.on("connect", () => {
                 emitProgress("hdm_connect", "done");
@@ -206,7 +212,7 @@ class HdmClient {
 
             socket.on("timeout", () => {
                 emitProgress(hasCardTerminal ? "hdm_card" : "hdm_response", "error");
-                finish(new Error(`HDM TCP timeout after ${this.timeoutMs}ms`));
+                finish(new Error(`HDM TCP timeout after ${effectiveTimeoutMs}ms`));
             });
 
             socket.on("error", err => {
