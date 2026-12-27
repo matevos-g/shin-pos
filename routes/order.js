@@ -160,8 +160,8 @@ router.post("/", async (req, res) => {
             `INSERT INTO order_fiscal_receipts (
                 id, order_id, discount_percent, discount_amount,
                 payment_method, paid_cash, paid_card, partner_tin,
-                use_ext_pos, payment_system, fiscal_status, hdm_mode
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                use_ext_pos, payment_system, fiscal_status, hdm_mode, stock_deducted
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 uuidv4(),
                 orderId,
@@ -175,6 +175,7 @@ router.post("/", async (req, res) => {
                 paymentSystemVal,
                 shouldPrintFiscal ? "pending" : "none",
                 Number(hdm_mode || 2),
+                shouldDeductStock ? 1 : 0,
             ]
         );
 

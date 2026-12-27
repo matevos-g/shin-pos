@@ -148,6 +148,7 @@ router.get("/orders", async (req, res) => {
         const [rows] = await db.query(`
             SELECT o.id, o.created_at, o.total, o.discount,
                    COALESCE(f.fiscal_status, 'none') AS fiscal_status,
+                   COALESCE(f.stock_deducted, 1) AS stock_deducted,
                    f.payment_method, f.paid_cash, f.paid_card,
                    f.hdm_rseq, f.hdm_crn, f.hdm_fiscal, f.hdm_error_code, f.hdm_error_message
             FROM orders o

@@ -262,6 +262,18 @@ async function processReturn({
     try {
         await conn.beginTransaction();
 
+        let wasStockDeducted = true;
+        if (orderId) {
+            const [fiscalRows] = await conn.query(
+                "SELECT stock_deducted FROM order_fiscal_receipts WHERE order_id = ?",
+                [orderId]
+            );
+            if (fiscalRows.length > 0) {
+                wasStockDeducted = Number(fiscalRows[0].stock_deducted) !== 0;
+            }
+        }
+        const effectiveRestoreStock = Boolean(restoreStock && wasStockDeducted);
+
         const returnId = uuidv4();
         await conn.query(
             `INSERT INTO hdm_returns (
@@ -283,7 +295,7 @@ async function processReturn({
                 round2(cardAmountForReturn || 0),
                 round2(prePaymentAmountForReturn || 0),
                 returnItemList ? JSON.stringify(returnItemList) : null,
-                restoreStock ? 1 : 0,
+                effectiveRestoreStock ? 1 : 0,
                 res.rtime ?? res.time ?? null,
             ]
         );
@@ -296,7 +308,7 @@ async function processReturn({
             );
         }
 
-        if (restoreStock && orderId) {
+        if (effectiveRestoreStock && orderId) {
             const [orderItems] = await conn.query(
                 `SELECT oi.instance_id, oi.quantity, oif.rpid
                  FROM order_items oi
