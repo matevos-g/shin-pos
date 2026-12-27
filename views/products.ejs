@@ -310,14 +310,18 @@
             })
             .catch(err => Swal.fire({ title: "Չհաջողվեց պահպանել փոփոխությունները", text: err.message, icon: "error" }));
     }
-    // --- Filter products by name ---
+    // --- Filter products by name, distributor, or ADG code ---
     function applyProductFilter() {
-        const val = (document.getElementById("productSearch").value || "").toLowerCase();
+        const val = document.getElementById("productSearch").value || "";
         const rows = document.querySelectorAll("#product-list tr");
 
         rows.forEach(row => {
-            const name = row.children[0].textContent.toLowerCase();
-            row.style.display = name.includes(val) ? "" : "none";
+            const haystack = [
+                row.children[0] ? row.children[0].textContent : "",
+                row.children[1] ? row.children[1].textContent : "",
+                row.children[2] ? row.children[2].textContent : ""
+            ].join(" ");
+            row.style.display = window.smartProductMatch(haystack, val) ? "" : "none";
         });
     }
 

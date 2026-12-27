@@ -373,7 +373,7 @@
 
         buttons.forEach(btn => {
             const name = btn.textContent.toLowerCase().trim();
-            const match = searchValue === "" || name.startsWith(searchValue);
+            const match = window.smartProductMatch(name, searchValue);
             btn.style.display = match ? "" : "none";
         });
     }

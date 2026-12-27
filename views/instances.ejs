@@ -234,9 +234,7 @@
 
         rows.forEach(row => {
             const text = row.textContent.toLowerCase();
-            const firstCell = row.querySelector("td"); // usually the product name
-            const matchText = firstCell ? firstCell.textContent.toLowerCase() : text;
-            const match = matchText.startsWith(searchValue);
+            const match = window.smartProductMatch(text, searchValue);
             row.style.display = match ? "" : "none";
         });
     }
@@ -584,7 +582,7 @@
 
         buttons.forEach(btn => {
             const text = btn.textContent.toLowerCase();
-            const match = text.startsWith(searchValue);
+            const match = window.smartProductMatch(text, searchValue);
             btn.style.display = match ? "" : "none";
         });
     }
