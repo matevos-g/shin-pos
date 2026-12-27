@@ -21,7 +21,7 @@
                            placeholder="Փնտրել..." autocomplete="off">
                 </div>
 
-                <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
+                <div id="productListContainer" class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
                     <div class="table-responsive p-2 flex-grow-1" style="background-color: white">
                         <table class="table table-sm table-striped mb-0">
                             <thead>
@@ -138,6 +138,8 @@
 
     // Fetch products
     function loadProducts() {
+        const container = document.getElementById("productListContainer");
+        const prevScroll = container ? container.scrollTop : 0;
         fetch("/v1/products")
             .then(res => res.json())
             .then(products => {
@@ -148,6 +150,7 @@
                     productsMap[p.id] = p;
                     const tr = document.createElement("tr");
                     tr.classList.add("align-middle");
+                    tr.dataset.productId = p.id;
                     tr.innerHTML = `
             <td class="text-center">
               ${p.name}
@@ -175,6 +178,8 @@
           `;
                     tbody.appendChild(tr);
                 });
+                applyProductFilter();
+                if (container) container.scrollTop = prevScroll;
             })
             .catch(err => Swal.fire({ title: "Չհաջողվեց բեռնել ապրանքները", text: err.message, icon: "error" }));
     }
@@ -279,25 +284,44 @@
                 if (data.error) {
                     Swal.fire({ title: "Սխալ", text: data.error, icon: "error" });
                 } else {
+                    const resolvedAdg = data.adg_code ?? adg_code;
+                    productsMap[id] = {
+                        ...productsMap[id],
+                        name,
+                        distributor: distributor || null,
+                        adg_code: resolvedAdg
+                    };
+                    const row = document.querySelector(`#product-list tr[data-product-id="${id}"]`);
+                    if (row) {
+                        row.children[0].textContent = name;
+                        row.children[1].textContent = distributor || "—";
+                        row.children[2].textContent = resolvedAdg || "—";
+                        applyProductFilter();
+                    } else {
+                        loadProducts();
+                    }
+                    loadUsedAdgCodes();
+
                     Swal.fire({ title: "Փոփոխությունները պահպանվել են", icon: "success", timer: 1500, showConfirmButton: false });
                     const modalEl = document.getElementById("editProductModal");
                     const modal = bootstrap.Modal.getInstance(modalEl);
                     modal.hide();
-                    loadProducts();
                 }
             })
             .catch(err => Swal.fire({ title: "Չհաջողվեց պահպանել փոփոխությունները", text: err.message, icon: "error" }));
     }
     // --- Filter products by name ---
-    document.getElementById("productSearch").addEventListener("input", e => {
-        const val = e.target.value.toLowerCase();
+    function applyProductFilter() {
+        const val = (document.getElementById("productSearch").value || "").toLowerCase();
         const rows = document.querySelectorAll("#product-list tr");
 
         rows.forEach(row => {
             const name = row.children[0].textContent.toLowerCase();
             row.style.display = name.includes(val) ? "" : "none";
         });
-    });
+    }
+
+    document.getElementById("productSearch").addEventListener("input", applyProductFilter);
 
 
     // Init

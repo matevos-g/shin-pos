@@ -140,7 +140,7 @@ router.put("/:id", async (req, res) => {
         );
         await conn.commit();
 
-        res.json({ message: "Product updated successfully" });
+        res.json({ message: "Product updated successfully", adg_code: adgCode });
     } catch (err) {
         await conn.rollback();
         res.status(500).json({ error: err.message });
