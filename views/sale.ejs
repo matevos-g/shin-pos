@@ -186,7 +186,21 @@
             <div class="modal-body">
                 <!-- Step 1: 3 Square Icon Buttons -->
                 <div id="pay-step-select">
-                    <div class="text-center mb-3 fs-4 fw-bold" id="pay-modal-total">0.00 ֏</div>
+                    <div class="text-center mb-2 fs-4 fw-bold" id="pay-modal-total">0.00 ֏</div>
+                    <div class="d-flex justify-content-center gap-4 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="pay-hdm-toggle" checked>
+                            <label class="form-check-label fw-bold" for="pay-hdm-toggle">ՀԴՄ</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="pay-hvhh-toggle">
+                            <label class="form-check-label fw-bold" for="pay-hvhh-toggle">ՀՎՀՀ</label>
+                        </div>
+                    </div>
+                    <div id="pay-hvhh-wrap" class="mb-3 d-none">
+                        <input id="pay-hvhh-input" type="text" class="form-control text-center" maxlength="8" inputmode="numeric" placeholder="Գնորդի ՀՎՀՀ (8 նիշ)" autocomplete="off">
+                    </div>
+                    <div id="pay-select-error" class="alert alert-danger py-2 small d-none mb-3"></div>
                     <div class="pay-grid">
                         <button type="button" id="pay-btn-cash" class="btn btn-success pay-square-btn">
                             <i class="bi bi-cash-coin fs-1"></i>
@@ -545,9 +559,9 @@
 
     let hdmEnabled = false;
 
-    function buildStepperSteps(paid_card) {
+    function buildStepperSteps(paid_card, useHdm = hdmEnabled) {
         const steps = [{ id: "save_order", label: "Պատվերի պահպանում" }];
-        if (hdmEnabled) {
+        if (useHdm) {
             steps.push({ id: "hdm_connect", label: "Կապ ՀԴՄ-ի հետ" });
             steps.push({ id: "hdm_send", label: "Տվյալների ուղարկում" });
             if (paid_card > 0) {
@@ -679,13 +693,67 @@
         }
     }
 
+    function getSelectedFiscalOptions() {
+        const errBox = document.getElementById("pay-select-error");
+        const useHdm = document.getElementById("pay-hdm-toggle").checked;
+        const hvhhChecked = document.getElementById("pay-hvhh-toggle").checked;
+        const hvhhVal = document.getElementById("pay-hvhh-input").value.trim();
+
+        if (useHdm && hvhhChecked) {
+            if (!/^\d{8}$/.test(hvhhVal)) {
+                errBox.textContent = "ՀՎՀՀ-ն պետք է լինի 8 նիշ";
+                errBox.classList.remove("d-none");
+                document.getElementById("pay-hvhh-input").focus();
+                return null;
+            }
+        }
+        errBox.classList.add("d-none");
+        return {
+            print_fiscal: useHdm,
+            partner_tin: (useHdm && hvhhChecked) ? hvhhVal : null,
+        };
+    }
+
+    document.getElementById("pay-hvhh-toggle").addEventListener("change", e => {
+        const wrap = document.getElementById("pay-hvhh-wrap");
+        const input = document.getElementById("pay-hvhh-input");
+        const errBox = document.getElementById("pay-select-error");
+        if (e.target.checked) {
+            wrap.classList.remove("d-none");
+            setTimeout(() => input.focus(), 50);
+        } else {
+            wrap.classList.add("d-none");
+            input.value = "";
+            errBox.classList.add("d-none");
+        }
+    });
+
+    document.getElementById("pay-hdm-toggle").addEventListener("change", e => {
+        const hvhhToggle = document.getElementById("pay-hvhh-toggle");
+        const wrap = document.getElementById("pay-hvhh-wrap");
+        const input = document.getElementById("pay-hvhh-input");
+        const errBox = document.getElementById("pay-select-error");
+        if (!e.target.checked) {
+            hvhhToggle.checked = false;
+            hvhhToggle.disabled = true;
+            wrap.classList.add("d-none");
+            input.value = "";
+            errBox.classList.add("d-none");
+        } else {
+            hvhhToggle.disabled = false;
+        }
+    });
+
     async function submitOrder({ payment_method, paid_cash, paid_card }) {
+        const fiscalOpts = getSelectedFiscalOptions();
+        if (!fiscalOpts) return;
+
         const discount_percent = Number(document.getElementById("receipt-discount").value) || 0;
         const discount_amount = Number(document.getElementById("receipt-discount-total").value) || 0;
         const total = Number(document.getElementById("receipt-total").value);
         const profit = Number(document.getElementById("receipt-profit").value);
 
-        const steps = buildStepperSteps(paid_card);
+        const steps = buildStepperSteps(paid_card, fiscalOpts.print_fiscal);
         document.getElementById("bs-hdm-stepper").innerHTML = steps
             .map((s, idx) => `
                 <div class="hdm-step" data-step="${s.id}">
@@ -695,7 +763,7 @@
             `)
             .join("");
 
-        showPaySection("pay-step-progress", hdmEnabled ? "ՀԴՄ Գործընթաց" : "Պահպանվում է...", {
+        showPaySection("pay-step-progress", fiscalOpts.print_fiscal ? "ՀԴՄ Գործընթաց" : "Պահպանվում է...", {
             showClose: false,
             showCancel: false,
             showComplexActions: false
@@ -715,9 +783,10 @@
                     payment_method,
                     paid_cash,
                     paid_card,
+                    partner_tin: fiscalOpts.partner_tin,
                     use_ext_pos: false,
                     payment_system: paid_card > 0 ? 1 : null,
-                    print_fiscal: hdmEnabled,
+                    print_fiscal: fiscalOpts.print_fiscal,
                     items: cart
                 })
             });
@@ -913,15 +982,18 @@
     document.getElementById("bs-cash-confirm").addEventListener("click", confirmCashPayment);
 
     document.getElementById("pay-btn-cash").addEventListener("click", () => {
+        if (!getSelectedFiscalOptions()) return;
         openCashPaymentModal(currentOrderTotal);
     });
 
     document.getElementById("pay-btn-card").addEventListener("click", () => {
+        if (!getSelectedFiscalOptions()) return;
         lastCashChange = 0;
         submitOrder({ payment_method: "card", paid_cash: 0, paid_card: currentOrderTotal });
     });
 
     document.getElementById("pay-btn-complex").addEventListener("click", () => {
+        if (!getSelectedFiscalOptions()) return;
         openComplexPaymentModal(currentOrderTotal);
     });
 
@@ -931,6 +1003,15 @@
 
         currentOrderTotal = Math.round((Number(document.getElementById("receipt-total").value) || 0) * 100) / 100;
         document.getElementById("pay-modal-total").textContent = `${currentOrderTotal.toFixed(2)} ֏`;
+
+        document.getElementById("pay-hdm-toggle").checked = true;
+        const hvhhToggle = document.getElementById("pay-hvhh-toggle");
+        hvhhToggle.checked = false;
+        hvhhToggle.disabled = false;
+        document.getElementById("pay-hvhh-input").value = "";
+        document.getElementById("pay-hvhh-wrap").classList.add("d-none");
+        document.getElementById("pay-select-error").classList.add("d-none");
+
         showPaySection("pay-step-select", "Ընտրեք վճարման եղանակը", {
             showClose: true,
             showCancel: true,
