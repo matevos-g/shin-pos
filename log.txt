@@ -1,5 +1,662 @@
 [
   {
+    "id": "4ef8f58b-13e0-4a36-91e5-63a702cf717c",
+    "order_id": null,
+    "op_code": 8,
+    "seq": 2,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 2,
+      "headerLogo": "Qk0+AwAAAAAAAD4AAAAoAAAAgAAAADAAAAABAAEAAAAAAAADAAATCwAAEwsAAAIAAAACAAAAAAAAAP///wD/////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////////////////////////////////////////////////////////////////////8P///Dh//w4f//+H//////h///4Q//+EP///D//////8P///Af//wH///h///////h///4P//+D///w///////8P//+D///g///4f///////D///g///4P//+H///////4f//wH//8B///D////////D//4Q//+EP//h////////4f/8OH//Dh//w/////////D/+Hw//h8P/4f////////4f/D+H/w/h/8P/////////D/h/w/4f8P+H/////////4fw/+H8P/h/D//////////D4f/w+H/8Ph//////////4cP/+HD//hw//////////+HD//hw//4cP//////////wh//8If//CH//////////+A///gP//4D///////////wf//8H///B///////////+P///j///4////////////3///9////f//////////////////////////////////////////////////////////////////////////////////////////8="
+    },
+    "response_summary": null,
+    "error_message": null,
+    "duration_ms": 1588,
+    "created_at": "2026-12-27T11:03:07.000Z"
+  },
+  {
+    "id": "a4e8d05f-df18-44d9-a102-ef2b1b84fe70",
+    "order_id": "809484fe-f0fe-47c2-bf14-f4c3b55b830c",
+    "op_code": 4,
+    "seq": 3,
+    "status_code": 151,
+    "request_summary": {
+      "seq": 3,
+      "mode": 2,
+      "items": [
+        {
+          "dep": 3,
+          "qty": 1,
+          "unit": "հատ",
+          "price": 10,
+          "adgCode": "3925",
+          "productCode": "e45dff0e-ae11-4462-b12f-9308cbc504bc",
+          "productName": "TEST"
+        }
+      ],
+      "useExtPOS": false,
+      "paidAmount": 10,
+      "partnerTin": null,
+      "partialAmount": 0,
+      "paidAmountCard": 0,
+      "prePaymentAmount": 0
+    },
+    "response_summary": null,
+    "error_message": "Այդպիսի բաժին գոյություն չունի կամ կցված չէ օպերատորին",
+    "duration_ms": 48,
+    "created_at": "2026-12-27T11:03:07.000Z"
+  },
+  {
+    "id": "f74e1933-6c6f-42cf-b9de-b9b211ee8bc7",
+    "order_id": null,
+    "op_code": 2,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "pin": "[REDACTED]",
+      "cashier": 3,
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "key": "[REDACTED]"
+    },
+    "error_message": null,
+    "duration_ms": 25,
+    "created_at": "2026-12-27T11:01:31.000Z"
+  },
+  {
+    "id": "81354cba-b5af-4fbd-9d02-e8dd7270691a",
+    "order_id": null,
+    "op_code": 1,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "c": [
+        {
+          "id": 3,
+          "deps": [1],
+          "name": "3"
+        }
+      ],
+      "d": [
+        {
+          "id": 1,
+          "name": "Բաժին 1",
+          "type": 3
+        }
+      ]
+    },
+    "error_message": null,
+    "duration_ms": 49,
+    "created_at": "2026-12-27T11:01:31.000Z"
+  },
+  {
+    "id": "66dd97bf-645f-473a-8f89-5c14af142a28",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 15:01:32"
+    },
+    "error_message": null,
+    "duration_ms": 43,
+    "created_at": "2026-12-27T11:01:31.000Z"
+  },
+  {
+    "id": "975a35af-e483-45c2-9b43-c13a0b9a9ca3",
+    "order_id": null,
+    "op_code": 8,
+    "seq": 2,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 2,
+      "headerLogo": "Qk0+AwAAAAAAAD4AAAAoAAAAgAAAADAAAAABAAEAAAAAAAADAAATCwAAEwsAAAIAAAACAAAAAAAAAP///wD/////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////////////////////////////////////////////////////////////////////8P///Dh//w4f//+H//////h///4Q//+EP///D//////8P///Af//wH///h///////h///4P//+D///w///////8P//+D///g///4f///////D///g///4P//+H///////4f//wH//8B///D////////D//4Q//+EP//h////////4f/8OH//Dh//w/////////D/+Hw//h8P/4f////////4f/D+H/w/h/8P/////////D/h/w/4f8P+H/////////4fw/+H8P/h/D//////////D4f/w+H/8Ph//////////4cP/+HD//hw//////////+HD//hw//4cP//////////wh//8If//CH//////////+A///gP//4D///////////wf//8H///B///////////+P///j///4////////////3///9////f//////////////////////////////////////////////////////////////////////////////////////////8="
+    },
+    "response_summary": null,
+    "error_message": null,
+    "duration_ms": 78,
+    "created_at": "2026-12-27T11:01:21.000Z"
+  },
+  {
+    "id": "169c15b2-3a7e-445e-98ba-98bd45d72f01",
+    "order_id": "37e3e0d7-cf80-48d2-9019-a1d67aa67326",
+    "op_code": 4,
+    "seq": 3,
+    "status_code": 151,
+    "request_summary": {
+      "seq": 3,
+      "mode": 2,
+      "items": [
+        {
+          "dep": 3,
+          "qty": 1,
+          "unit": "հատ",
+          "price": 10,
+          "adgCode": "3925",
+          "productCode": "e45dff0e-ae11-4462-b12f-9308cbc504bc",
+          "productName": "TEST"
+        }
+      ],
+      "useExtPOS": false,
+      "paidAmount": 10,
+      "partnerTin": null,
+      "partialAmount": 0,
+      "paidAmountCard": 0,
+      "prePaymentAmount": 0
+    },
+    "response_summary": null,
+    "error_message": "Այդպիսի բաժին գոյություն չունի կամ կցված չէ օպերատորին",
+    "duration_ms": 87,
+    "created_at": "2026-12-27T11:01:21.000Z"
+  },
+  {
+    "id": "45f593fe-b6a6-4092-b70d-dce4a15e6c4e",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 15:01:15"
+    },
+    "error_message": null,
+    "duration_ms": 25,
+    "created_at": "2026-12-27T11:01:14.000Z"
+  },
+  {
+    "id": "3d5f9d4e-d954-452d-a30b-8e8478f0c9db",
+    "order_id": null,
+    "op_code": 1,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "c": [
+        {
+          "id": 3,
+          "deps": [1],
+          "name": "3"
+        }
+      ],
+      "d": [
+        {
+          "id": 1,
+          "name": "Բաժին 1",
+          "type": 3
+        }
+      ]
+    },
+    "error_message": null,
+    "duration_ms": 52,
+    "created_at": "2026-12-27T11:01:14.000Z"
+  },
+  {
+    "id": "cb001a10-8dd0-4270-8784-8e489950fb1f",
+    "order_id": null,
+    "op_code": 2,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "pin": "[REDACTED]",
+      "cashier": 3,
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "key": "[REDACTED]"
+    },
+    "error_message": null,
+    "duration_ms": 38,
+    "created_at": "2026-12-27T11:01:14.000Z"
+  },
+  {
+    "id": "52de540f-750c-4fd6-9870-42518d7ee7e7",
+    "order_id": "37e3e0d7-cf80-48d2-9019-a1d67aa67326",
+    "op_code": 4,
+    "seq": 4,
+    "status_code": 151,
+    "request_summary": {
+      "seq": 4,
+      "mode": 2,
+      "items": [
+        {
+          "dep": 3,
+          "qty": 1,
+          "unit": "հատ",
+          "price": 10,
+          "adgCode": "3925",
+          "productCode": "e45dff0e-ae11-4462-b12f-9308cbc504bc",
+          "productName": "TEST"
+        }
+      ],
+      "useExtPOS": false,
+      "paidAmount": 10,
+      "partnerTin": null,
+      "partialAmount": 0,
+      "paidAmountCard": 0,
+      "prePaymentAmount": 0
+    },
+    "response_summary": null,
+    "error_message": "Այդպիսի բաժին գոյություն չունի կամ կցված չէ օպերատորին",
+    "duration_ms": 1560,
+    "created_at": "2026-12-27T10:57:36.000Z"
+  },
+  {
+    "id": "3f725359-13f2-49ef-9936-19984504dafc",
+    "order_id": "37e3e0d7-cf80-48d2-9019-a1d67aa67326",
+    "op_code": 4,
+    "seq": 3,
+    "status_code": 151,
+    "request_summary": {
+      "seq": 3,
+      "mode": 2,
+      "items": [
+        {
+          "dep": 3,
+          "qty": 1,
+          "unit": "հատ",
+          "price": 10,
+          "adgCode": "3925",
+          "productCode": "e45dff0e-ae11-4462-b12f-9308cbc504bc",
+          "productName": "TEST"
+        }
+      ],
+      "useExtPOS": false,
+      "paidAmount": 10,
+      "partnerTin": null,
+      "partialAmount": 0,
+      "paidAmountCard": 0,
+      "prePaymentAmount": 0
+    },
+    "response_summary": null,
+    "error_message": "Այդպիսի բաժին գոյություն չունի կամ կցված չէ օպերատորին",
+    "duration_ms": 70,
+    "created_at": "2026-12-27T10:57:05.000Z"
+  },
+  {
+    "id": "da0d920b-a9c2-4562-a0b9-6df2417afb65",
+    "order_id": null,
+    "op_code": 8,
+    "seq": 2,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 2,
+      "headerLogo": "Qk0+AwAAAAAAAD4AAAAoAAAAgAAAADAAAAABAAEAAAAAAAADAAATCwAAEwsAAAIAAAACAAAAAAAAAP///wD/////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////////////////////////////////////////////////////////////////////8P///Dh//w4f//+H//////h///4Q//+EP///D//////8P///Af//wH///h///////h///4P//+D///w///////8P//+D///g///4f///////D///g///4P//+H///////4f//wH//8B///D////////D//4Q//+EP//h////////4f/8OH//Dh//w/////////D/+Hw//h8P/4f////////4f/D+H/w/h/8P/////////D/h/w/4f8P+H/////////4fw/+H8P/h/D//////////D4f/w+H/8Ph//////////4cP/+HD//hw//////////+HD//hw//4cP//////////wh//8If//CH//////////+A///gP//4D///////////wf//8H///B///////////+P///j///4////////////3///9////f//////////////////////////////////////////////////////////////////////////////////////////8="
+    },
+    "response_summary": null,
+    "error_message": null,
+    "duration_ms": 79,
+    "created_at": "2026-12-27T10:57:04.000Z"
+  },
+  {
+    "id": "5232937f-28c1-4a8f-b4f3-cd8e79b12930",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 14:56:25"
+    },
+    "error_message": null,
+    "duration_ms": 140,
+    "created_at": "2026-12-27T10:56:24.000Z"
+  },
+  {
+    "id": "0a104038-cdf7-4e6c-8bcb-92ca8fa084e2",
+    "order_id": null,
+    "op_code": 2,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "pin": "[REDACTED]",
+      "cashier": 3,
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "key": "[REDACTED]"
+    },
+    "error_message": null,
+    "duration_ms": 1352,
+    "created_at": "2026-12-27T10:56:23.000Z"
+  },
+  {
+    "id": "12971763-6613-4986-a905-f03f7f102e90",
+    "order_id": null,
+    "op_code": 1,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "c": [
+        {
+          "id": 3,
+          "deps": [1],
+          "name": "3"
+        }
+      ],
+      "d": [
+        {
+          "id": 1,
+          "name": "Բաժին 1",
+          "type": 3
+        }
+      ]
+    },
+    "error_message": null,
+    "duration_ms": 548,
+    "created_at": "2026-12-27T10:56:22.000Z"
+  },
+  {
+    "id": "2f6e274b-4ac2-4150-8828-3ddb73817e67",
+    "order_id": "37e3e0d7-cf80-48d2-9019-a1d67aa67326",
+    "op_code": 4,
+    "seq": 3,
+    "status_code": 151,
+    "request_summary": {
+      "seq": 3,
+      "mode": 2,
+      "items": [
+        {
+          "dep": 3,
+          "qty": 1,
+          "unit": "հատ",
+          "price": 10,
+          "adgCode": "3925",
+          "productCode": "e45dff0e-ae11-4462-b12f-9308cbc504bc",
+          "productName": "TEST"
+        }
+      ],
+      "useExtPOS": false,
+      "paidAmount": 10,
+      "partnerTin": null,
+      "partialAmount": 0,
+      "paidAmountCard": 0,
+      "prePaymentAmount": 0
+    },
+    "response_summary": null,
+    "error_message": "Այդպիսի բաժին գոյություն չունի կամ կցված չէ օպերատորին",
+    "duration_ms": 51,
+    "created_at": "2026-12-27T10:51:53.000Z"
+  },
+  {
+    "id": "9275ca6f-568a-4469-bb42-c5f0ec67ac00",
+    "order_id": null,
+    "op_code": 8,
+    "seq": 2,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 2,
+      "headerLogo": "Qk0+AwAAAAAAAD4AAAAoAAAAgAAAADAAAAABAAEAAAAAAAADAAATCwAAEwsAAAIAAAACAAAAAAAAAP///wD/////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////////////////////////////////////////////////////////////////////8P///Dh//w4f//+H//////h///4Q//+EP///D//////8P///Af//wH///h///////h///4P//+D///w///////8P//+D///g///4f///////D///g///4P//+H///////4f//wH//8B///D////////D//4Q//+EP//h////////4f/8OH//Dh//w/////////D/+Hw//h8P/4f////////4f/D+H/w/h/8P/////////D/h/w/4f8P+H/////////4fw/+H8P/h/D//////////D4f/w+H/8Ph//////////4cP/+HD//hw//////////+HD//hw//4cP//////////wh//8If//CH//////////+A///gP//4D///////////wf//8H///B///////////+P///j///4////////////3///9////f//////////////////////////////////////////////////////////////////////////////////////////8="
+    },
+    "response_summary": null,
+    "error_message": null,
+    "duration_ms": 335,
+    "created_at": "2026-12-27T10:51:52.000Z"
+  },
+  {
+    "id": "5284fdff-b7c0-4035-af79-eee68c1ef888",
+    "order_id": null,
+    "op_code": 2,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "pin": "[REDACTED]",
+      "cashier": 3,
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "key": "[REDACTED]"
+    },
+    "error_message": null,
+    "duration_ms": 116,
+    "created_at": "2026-12-27T10:51:34.000Z"
+  },
+  {
+    "id": "da023d72-001a-40b7-9c83-23c582cb5363",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 14:51:35"
+    },
+    "error_message": null,
+    "duration_ms": 88,
+    "created_at": "2026-12-27T10:51:34.000Z"
+  },
+  {
+    "id": "0bd4f658-8f30-4127-8cc8-415f3bae4247",
+    "order_id": null,
+    "op_code": 1,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "c": [
+        {
+          "id": 3,
+          "deps": [1],
+          "name": "3"
+        }
+      ],
+      "d": [
+        {
+          "id": 1,
+          "name": "Բաժին 1",
+          "type": 3
+        }
+      ]
+    },
+    "error_message": null,
+    "duration_ms": 81,
+    "created_at": "2026-12-27T10:51:33.000Z"
+  },
+  {
+    "id": "9c6c354e-643d-4c8f-b35f-6d6eca472cb6",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 14:50:17"
+    },
+    "error_message": null,
+    "duration_ms": 196,
+    "created_at": "2026-12-27T10:50:15.000Z"
+  },
+  {
+    "id": "929a4088-d667-4b93-bee0-fecf41d3efa7",
+    "order_id": null,
+    "op_code": 1,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "c": [
+        {
+          "id": 3,
+          "deps": [1],
+          "name": "3"
+        }
+      ],
+      "d": [
+        {
+          "id": 1,
+          "name": "Բաժին 1",
+          "type": 3
+        }
+      ]
+    },
+    "error_message": null,
+    "duration_ms": 315,
+    "created_at": "2026-12-27T10:50:15.000Z"
+  },
+  {
+    "id": "b1a4c682-33a4-4afb-92c8-e7a2a3594426",
+    "order_id": null,
+    "op_code": 2,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "pin": "[REDACTED]",
+      "cashier": 3,
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "key": "[REDACTED]"
+    },
+    "error_message": null,
+    "duration_ms": 121,
+    "created_at": "2026-12-27T10:50:15.000Z"
+  },
+  {
+    "id": "ec082fb2-8dff-4f55-b9b3-3881925af306",
+    "order_id": null,
+    "op_code": 1,
+    "seq": null,
+    "status_code": null,
+    "request_summary": {
+      "password": "[REDACTED]"
+    },
+    "response_summary": null,
+    "error_message": "HDM TCP timeout after 15000ms",
+    "duration_ms": 15012,
+    "created_at": "2026-12-27T10:50:07.000Z"
+  },
+  {
+    "id": "dcc2772e-08cf-43e5-849c-23567cca29ae",
+    "order_id": null,
+    "op_code": 2,
+    "seq": null,
+    "status_code": null,
+    "request_summary": {
+      "pin": "[REDACTED]",
+      "cashier": 3,
+      "password": "[REDACTED]"
+    },
+    "response_summary": null,
+    "error_message": "HDM TCP timeout after 15000ms",
+    "duration_ms": 15015,
+    "created_at": "2026-12-27T10:48:02.000Z"
+  },
+  {
+    "id": "be537c49-7ae4-45c5-a596-43b446d851ad",
+    "order_id": null,
+    "op_code": 8,
+    "seq": 2,
+    "status_code": null,
+    "request_summary": {
+      "seq": 2,
+      "headerLogo": "Qk0+AwAAAAAAAD4AAAAoAAAAgAAAADAAAAABAAEAAAAAAAADAAATCwAAEwsAAAIAAAACAAAAAAAAAP///wD/////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////////////////////////////////////////////////////////////////////8P///Dh//w4f//+H//////h///4Q//+EP///D//////8P///Af//wH///h///////h///4P//+D///w///////8P//+D///g///4f///////D///g///4P//+H///////4f//wH//8B///D////////D//4Q//+EP//h////////4f/8OH//Dh//w/////////D/+Hw//h8P/4f////////4f/D+H/w/h/8P/////////D/h/w/4f8P+H/////////4fw/+H8P/h/D//////////D4f/w+H/8Ph//////////4cP/+HD//hw//////////+HD//hw//4cP//////////wh//8If//CH//////////+A///gP//4D///////////wf//8H///B///////////+P///j///4////////////3///9////f//////////////////////////////////////////////////////////////////////////////////////////8="
+    },
+    "response_summary": null,
+    "error_message": "HDM TCP timeout after 15000ms",
+    "duration_ms": 15009,
+    "created_at": "2026-12-27T10:47:47.000Z"
+  },
+  {
+    "id": "97b98cc5-fcd0-413a-a3f9-3e59e2c194f9",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 14:47:23"
+    },
+    "error_message": null,
+    "duration_ms": 53,
+    "created_at": "2026-12-27T10:47:21.000Z"
+  },
+  {
+    "id": "e12b7549-c232-4567-9c23-6116c28e514a",
+    "order_id": null,
+    "op_code": 1,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "c": [
+        {
+          "id": 3,
+          "deps": [1],
+          "name": "3"
+        }
+      ],
+      "d": [
+        {
+          "id": 1,
+          "name": "Բաժին 1",
+          "type": 3
+        }
+      ]
+    },
+    "error_message": null,
+    "duration_ms": 66,
+    "created_at": "2026-12-27T10:47:21.000Z"
+  },
+  {
+    "id": "e443d550-2ffa-4c5b-8204-10765aa2edb3",
+    "order_id": null,
+    "op_code": 2,
+    "seq": null,
+    "status_code": 200,
+    "request_summary": {
+      "pin": "[REDACTED]",
+      "cashier": 3,
+      "password": "[REDACTED]"
+    },
+    "response_summary": {
+      "key": "[REDACTED]"
+    },
+    "error_message": null,
+    "duration_ms": 47,
+    "created_at": "2026-12-27T10:47:21.000Z"
+  },
+  {
+    "id": "de92f40b-cf4b-4ff4-8fd7-5e2a6ff37643",
+    "order_id": null,
+    "op_code": 1,
+    "seq": null,
+    "status_code": 408,
+    "request_summary": {
+      "password": "[REDACTED]"
+    },
+    "response_summary": null,
+    "error_message": "Անհայտ ՀԴՄ սխալ (408)",
+    "duration_ms": 45,
+    "created_at": "2026-12-27T10:47:18.000Z"
+  },
+  {
     "id": "8f9fe706-70c7-4c37-954f-4f0009aff79b",
     "order_id": null,
     "op_code": 15,
@@ -160,6 +817,22 @@
     "created_at": "2026-12-27T10:41:29.000Z"
   },
   {
+    "id": "2b5e02c9-343d-464b-91ce-514df8611cfe",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 14:41:24"
+    },
+    "error_message": null,
+    "duration_ms": 34,
+    "created_at": "2026-12-27T10:41:22.000Z"
+  },
+  {
     "id": "fcaaed41-c012-4f42-8f8b-f76912bf0e02",
     "order_id": null,
     "op_code": 1,
@@ -207,38 +880,6 @@
     "created_at": "2026-12-27T10:41:22.000Z"
   },
   {
-    "id": "2b5e02c9-343d-464b-91ce-514df8611cfe",
-    "order_id": null,
-    "op_code": 12,
-    "seq": 1,
-    "status_code": 200,
-    "request_summary": {
-      "seq": 1
-    },
-    "response_summary": {
-      "dt": "2026-12-27 14:41:24"
-    },
-    "error_message": null,
-    "duration_ms": 34,
-    "created_at": "2026-12-27T10:41:22.000Z"
-  },
-  {
-    "id": "c53e4c0c-07cb-452b-a3bd-3b30d58d4232",
-    "order_id": null,
-    "op_code": 12,
-    "seq": 1,
-    "status_code": 200,
-    "request_summary": {
-      "seq": 1
-    },
-    "response_summary": {
-      "dt": "2026-12-27 14:39:46"
-    },
-    "error_message": null,
-    "duration_ms": 191,
-    "created_at": "2026-12-27T10:39:45.000Z"
-  },
-  {
     "id": "39ba2ae2-0e47-4eac-a754-f984a0e58bc6",
     "order_id": null,
     "op_code": 2,
@@ -283,6 +924,22 @@
     },
     "error_message": null,
     "duration_ms": 122,
+    "created_at": "2026-12-27T10:39:45.000Z"
+  },
+  {
+    "id": "c53e4c0c-07cb-452b-a3bd-3b30d58d4232",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 14:39:46"
+    },
+    "error_message": null,
+    "duration_ms": 191,
     "created_at": "2026-12-27T10:39:45.000Z"
   },
   {
@@ -394,6 +1051,22 @@
     "created_at": "2026-12-27T10:38:31.000Z"
   },
   {
+    "id": "94b495c7-6ffb-4ce6-a054-23601add566d",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 14:38:08"
+    },
+    "error_message": null,
+    "duration_ms": 34,
+    "created_at": "2026-12-27T10:38:07.000Z"
+  },
+  {
     "id": "2f8cfb73-4216-45ac-8870-b734ed3e816e",
     "order_id": null,
     "op_code": 12,
@@ -428,19 +1101,21 @@
     "created_at": "2026-12-27T10:38:07.000Z"
   },
   {
-    "id": "94b495c7-6ffb-4ce6-a054-23601add566d",
+    "id": "effe448b-bd84-429e-a0cd-3846f330b666",
     "order_id": null,
-    "op_code": 12,
-    "seq": 1,
+    "op_code": 2,
+    "seq": null,
     "status_code": 200,
     "request_summary": {
-      "seq": 1
+      "pin": "[REDACTED]",
+      "cashier": 3,
+      "password": "[REDACTED]"
     },
     "response_summary": {
-      "dt": "2026-12-27 14:38:08"
+      "key": "[REDACTED]"
     },
     "error_message": null,
-    "duration_ms": 34,
+    "duration_ms": 39,
     "created_at": "2026-12-27T10:38:07.000Z"
   },
   {
@@ -470,24 +1145,6 @@
     },
     "error_message": null,
     "duration_ms": 375,
-    "created_at": "2026-12-27T10:38:07.000Z"
-  },
-  {
-    "id": "effe448b-bd84-429e-a0cd-3846f330b666",
-    "order_id": null,
-    "op_code": 2,
-    "seq": null,
-    "status_code": 200,
-    "request_summary": {
-      "pin": "[REDACTED]",
-      "cashier": 3,
-      "password": "[REDACTED]"
-    },
-    "response_summary": {
-      "key": "[REDACTED]"
-    },
-    "error_message": null,
-    "duration_ms": 39,
     "created_at": "2026-12-27T10:38:07.000Z"
   },
   {
@@ -612,21 +1269,6 @@
     "created_at": "2026-12-27T10:33:39.000Z"
   },
   {
-    "id": "539b9ee4-6d50-401d-967b-9baf161cac91",
-    "order_id": null,
-    "op_code": 8,
-    "seq": 2,
-    "status_code": 200,
-    "request_summary": {
-      "seq": 2,
-      "headerLogo": "Qk0+AwAAAAAAAD4AAAAoAAAAgAAAADAAAAABAAEAAAAAAAADAAATCwAAEwsAAAIAAAACAAAAAAAAAP///wD/////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////////////////////////////////////////////////////////////////////8P///Dh//w4f//+H//////h///4Q//+EP///D//////8P///Af//wH///h///////h///4P//+D///w///////8P//+D///g///4f///////D///g///4P//+H///////4f//wH//8B///D////////D//4Q//+EP//h////////4f/8OH//Dh//w/////////D/+Hw//h8P/4f////////4f/D+H/w/h/8P/////////D/h/w/4f8P+H/////////4fw/+H8P/h/D//////////D4f/w+H/8Ph//////////4cP/+HD//hw//////////+HD//hw//4cP//////////wh//8If//CH//////////+A///gP//4D///////////wf//8H///B///////////+P///j///4////////////3///9////f//////////////////////////////////////////////////////////////////////////////////////////8="
-    },
-    "response_summary": null,
-    "error_message": null,
-    "duration_ms": 94,
-    "created_at": "2026-12-27T10:30:51.000Z"
-  },
-  {
     "id": "3adc8c48-59e9-4415-9ac1-c62bfef19144",
     "order_id": "8027343c-eb7f-47fa-89ba-ff18cfb75c4f",
     "op_code": 4,
@@ -659,20 +1301,19 @@
     "created_at": "2026-12-27T10:30:51.000Z"
   },
   {
-    "id": "16dd862c-007b-4ec0-b3dc-659541ee6f2f",
+    "id": "539b9ee4-6d50-401d-967b-9baf161cac91",
     "order_id": null,
-    "op_code": 12,
-    "seq": 1,
+    "op_code": 8,
+    "seq": 2,
     "status_code": 200,
     "request_summary": {
-      "seq": 1
+      "seq": 2,
+      "headerLogo": "Qk0+AwAAAAAAAD4AAAAoAAAAgAAAADAAAAABAAEAAAAAAAADAAATCwAAEwsAAAIAAAACAAAAAAAAAP///wD/////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAD/////////////////////////////////////////////////////////////////////8P///Dh//w4f//+H//////h///4Q//+EP///D//////8P///Af//wH///h///////h///4P//+D///w///////8P//+D///g///4f///////D///g///4P//+H///////4f//wH//8B///D////////D//4Q//+EP//h////////4f/8OH//Dh//w/////////D/+Hw//h8P/4f////////4f/D+H/w/h/8P/////////D/h/w/4f8P+H/////////4fw/+H8P/h/D//////////D4f/w+H/8Ph//////////4cP/+HD//hw//////////+HD//hw//4cP//////////wh//8If//CH//////////+A///gP//4D///////////wf//8H///B///////////+P///j///4////////////3///9////f//////////////////////////////////////////////////////////////////////////////////////////8="
     },
-    "response_summary": {
-      "dt": "2026-12-27 14:29:14"
-    },
+    "response_summary": null,
     "error_message": null,
-    "duration_ms": 86,
-    "created_at": "2026-12-27T10:29:13.000Z"
+    "duration_ms": 94,
+    "created_at": "2026-12-27T10:30:51.000Z"
   },
   {
     "id": "c4d5fef0-d12d-49d7-9dfd-e63095cf5cd4",
@@ -701,6 +1342,22 @@
     },
     "error_message": null,
     "duration_ms": 35,
+    "created_at": "2026-12-27T10:29:13.000Z"
+  },
+  {
+    "id": "16dd862c-007b-4ec0-b3dc-659541ee6f2f",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 14:29:14"
+    },
+    "error_message": null,
+    "duration_ms": 86,
     "created_at": "2026-12-27T10:29:13.000Z"
   },
   {
@@ -797,6 +1454,22 @@
     "created_at": "2026-12-27T10:28:12.000Z"
   },
   {
+    "id": "180b242d-6889-4844-ba6b-3eaabfd77a8a",
+    "order_id": null,
+    "op_code": 12,
+    "seq": 1,
+    "status_code": 200,
+    "request_summary": {
+      "seq": 1
+    },
+    "response_summary": {
+      "dt": "2026-12-27 14:26:30"
+    },
+    "error_message": null,
+    "duration_ms": 42,
+    "created_at": "2026-12-27T10:26:29.000Z"
+  },
+  {
     "id": "538937ca-2cc4-4815-ac4f-c5f3c4adfeca",
     "order_id": null,
     "op_code": 2,
@@ -812,22 +1485,6 @@
     },
     "error_message": null,
     "duration_ms": 114,
-    "created_at": "2026-12-27T10:26:29.000Z"
-  },
-  {
-    "id": "180b242d-6889-4844-ba6b-3eaabfd77a8a",
-    "order_id": null,
-    "op_code": 12,
-    "seq": 1,
-    "status_code": 200,
-    "request_summary": {
-      "seq": 1
-    },
-    "response_summary": {
-      "dt": "2026-12-27 14:26:30"
-    },
-    "error_message": null,
-    "duration_ms": 42,
     "created_at": "2026-12-27T10:26:29.000Z"
   },
   {
