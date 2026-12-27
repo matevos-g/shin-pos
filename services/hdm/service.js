@@ -129,7 +129,7 @@ async function printFiscalForOrder(orderId, options = {}) {
             productName: it.snap_name || it.product_name || it.prod_name || "Ապրանք",
             adgCode: it.snap_adg || it.meta_adg || defaultAdg,
             unit: it.snap_unit || it.meta_unit || defaultUnit,
-            dep: Number(it.snap_dep || it.meta_dep || defaultDep),
+            dep: defaultDep,
             qty: Number(it.quantity),
             price: round2(it.price),
         };

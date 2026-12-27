@@ -192,7 +192,17 @@
                     badge.className = "badge bg-success";
                     badge.textContent = "Միացված է";
                     box.className = "alert alert-success small mb-3";
-                    box.innerHTML = `Կապը հաջողվեց (${res.deviceTime || ""})`;
+                    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+                    const ops = (res.operators || []).map(o =>
+                        `ID ${esc(o.id)}: ${esc(o.name || o.n || "")} (բաժիններ՝ ${Array.isArray(o.deps) && o.deps.length ? esc(o.deps.join(", ")) : "—"})`
+                    );
+                    const deps = (res.departments || []).map(d =>
+                        `ID ${esc(d.id)}: ${esc(d.name || d.n || "")}`
+                    );
+                    box.innerHTML =
+                        `<div class="fw-bold">Կապը հաջողվեց (${esc(res.deviceTime || "")})</div>` +
+                        (ops.length ? `<div class="mt-1"><strong>Օպերատորներ՝</strong> ${ops.join(" | ")}</div>` : "") +
+                        (deps.length ? `<div><strong>Բաժիններ՝</strong> ${deps.join(" | ")}</div>` : "");
                 }
                 loadLogs();
             })

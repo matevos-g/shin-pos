@@ -223,7 +223,7 @@ router.post("/", async (req, res) => {
                     instRow.product_name || i.name || null,
                     instRow.adg_code || defaultAdg,
                     instRow.unit || defaultUnit,
-                    instRow.dep_id || defaultDep,
+                    defaultDep,
                     pct,
                     0,
                 ]
