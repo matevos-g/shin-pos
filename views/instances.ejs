@@ -20,7 +20,7 @@
                     <input id="productSearch" type="text" class="form-control form-control-sm w-50"
                            placeholder="Փնտրել..." oninput="filterProducts()" autocomplete="off">
                 </div>
-                <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
+                <div id="instanceListContainer" class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
                     <div id="product-buttons" class="list-group">
                         <!-- Buttons will be populated dynamically -->
                     </div>
@@ -85,7 +85,7 @@
                     <input id="instanceSearch" type="text" class="form-control form-control-sm w-50"
                            placeholder="Փնտրել..." oninput="filterInstances()" autocomplete="off">
                 </div>
-                <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
+                <div id="instanceListContainer" class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
                     <div class="table-responsive p-2 flex-grow-1" style="background-color: white">
                         <table class="table table-sm table-striped mb-0">
                             <thead>
@@ -242,6 +242,8 @@
 
     // Load instances
     function loadInstances() {
+    const container = document.getElementById("instanceListContainer");
+    const prevScroll = container ? container.scrollTop : 0;
     fetch("/v1/instances")
         .then(res => res.json())
         .then(instances => {
@@ -256,6 +258,7 @@
                     const productName = productMap[i.product_id] || "Անհայտ ապրանք";
 
                     const tr = document.createElement("tr");
+                    tr.dataset.instanceId = i.id;
                     tr.innerHTML = `
     <td class="text-center">${productName}</td>
     <td class="text-center">${i.quantity}</td>
@@ -287,6 +290,8 @@
                 `;
                 tbody.appendChild(emptyRow);
             }
+            filterInstances();
+            if (container) container.scrollTop = prevScroll;
         })
         .catch(err => Swal.fire({ title: "Սխալ", text: err.message, icon: "error" }));
     }
@@ -522,11 +527,33 @@
                 if (data.error) {
                     Swal.fire({ title: "Սխալ", text: data.error, icon: "error" });
                 } else {
+                    const row = document.querySelector(`#instance-list tr[data-instance-id="${id}"]`);
+                    if (row) {
+                        if (quantity > 0) {
+                            instanceMap[id] = {
+                                ...instanceMap[id],
+                                product_id,
+                                quantity,
+                                wholesale,
+                                retail
+                            };
+                            row.children[0].textContent = productMap[product_id] || "Անհայտ ապրանք";
+                            row.children[1].textContent = quantity;
+                            row.children[2].textContent = wholesale;
+                            row.children[3].textContent = retail ?? "";
+                            filterInstances();
+                        } else {
+                            delete instanceMap[id];
+                            row.remove();
+                        }
+                    } else {
+                        loadInstances();
+                    }
+
                     Swal.fire({ title: "Փոփոխությունները պահպանվել են", icon: "success", timer: 1500, showConfirmButton: false });
                     const modalEl = document.getElementById("editInstanceModal");
                     const modal = bootstrap.Modal.getInstance(modalEl);
                     if (modal) modal.hide();
-                    loadInstances();
                 }
             })
             .catch(err => Swal.fire({ title: "Չհաջողվեց պահպանել փոփոխությունները", text: err.message, icon: "error" }));
