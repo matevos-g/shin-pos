@@ -46,51 +46,5 @@
                 }).observe(document.body, { childList: true, subtree: true });
             }
         });
-
-        function editDistanceWithin(a, b, maxDist) {
-            const la = a.length;
-            const lb = b.length;
-            if (Math.abs(la - lb) > maxDist) return false;
-            if (a === b) return true;
-            let prev = new Array(lb + 1);
-            let curr = new Array(lb + 1);
-            for (let j = 0; j <= lb; j++) prev[j] = j;
-            for (let i = 1; i <= la; i++) {
-                curr[0] = i;
-                let rowMin = curr[0];
-                const ca = a.charCodeAt(i - 1);
-                for (let j = 1; j <= lb; j++) {
-                    const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
-                    const v = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
-                    curr[j] = v;
-                    if (v < rowMin) rowMin = v;
-                }
-                if (rowMin > maxDist) return false;
-                const tmp = prev;
-                prev = curr;
-                curr = tmp;
-            }
-            return prev[lb] <= maxDist;
-        }
-
-        window.smartProductMatch = function (text, query) {
-            const q = String(query || "").toLowerCase().trim().replace(/\s+/g, " ");
-            if (!q) return true;
-            const normText = String(text || "").toLowerCase().trim().replace(/\s+/g, " ");
-            if (!normText) return false;
-
-            const qTokens = q.split(" ").filter(Boolean);
-            const tWords = normText.split(/[\s.,/*_\-()]+/).filter(Boolean);
-
-            return qTokens.every(tok => {
-                if (normText.includes(tok)) return true;
-                if (tok.length < 4) return false;
-                const maxDist = tok.length >= 7 ? 2 : 1;
-                return tWords.some(w =>
-                    (Math.abs(w.length - tok.length) <= maxDist && editDistanceWithin(tok, w, maxDist)) ||
-                    (w.length > tok.length && editDistanceWithin(tok, w.slice(0, tok.length), 1))
-                );
-            });
-        };
     })();
 </script>
