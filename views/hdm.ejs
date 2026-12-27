@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="hy">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%- include('defaults/header') %>
+    <title>ՀԴՄ Սարք</title>
+</head>
+<body class="bg-secondary">
+<%- include('defaults/loading') %>
+<%- include('defaults/back') %>
+
+<div class="container-fluid pt-5">
+    <div class="row" style="height: 90vh">
+        <!-- Left side: Config & Connection Check -->
+        <div class="col-6">
+            <div class="card h-100">
+                <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                    <span>Կարգավորումներ և Կապ</span>
+                    <span id="connBadge" class="badge bg-light text-dark">Չստուգված</span>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <form id="hdmConfigForm" class="d-flex flex-column flex-grow-1" autocomplete="off">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="cfgEnabled">
+                            <label class="form-check-label fw-bold" for="cfgEnabled">Միացնել ՀԴՄ-ն</label>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-8">
+                                <label class="form-label">ՀԴՄ IP</label>
+                                <input type="text" id="cfgHost" class="form-control" placeholder="192.168.1.50" autocomplete="off" required>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Պորտ</label>
+                                <input type="number" id="cfgPort" class="form-control" placeholder="1024" autocomplete="off" required>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-4">
+                                <label class="form-label">Գաղտնաբառ</label>
+                                <input type="password" id="cfgPassword" class="form-control" autocomplete="new-password">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Օպերատոր ID</label>
+                                <input type="number" id="cfgCashierId" class="form-control" min="1" autocomplete="off" required>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">PIN</label>
+                                <input type="password" id="cfgCashierPin" class="form-control" autocomplete="new-password">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-4">
+                                <label class="form-label">Ռեժիմ</label>
+                                <select id="cfgPrintMode" class="form-select">
+                                    <option value="P">P — ՀԴՄ տպիչ</option>
+                                    <option value="R">R — Արտաքին</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Բաժին</label>
+                                <input type="number" id="cfgDefaultDep" class="form-control" min="1" autocomplete="off">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">ԱՏԳԱԱ</label>
+                                <input type="text" id="cfgDefaultAdg" class="form-control" placeholder="2523" autocomplete="off">
+                            </div>
+                        </div>
+
+                        <div id="connResultBox" class="alert d-none small mb-3"></div>
+
+                        <div class="d-flex gap-2 mt-auto">
+                            <button type="submit" class="btn btn-primary flex-fill">Պահպանել</button>
+                            <button type="button" class="btn btn-success flex-fill" onclick="testConnection()">Ստուգել Կապը</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right side: Logs -->
+        <div class="col-6">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <span>Լոգեր</span>
+                    <button class="btn btn-sm btn-light" onclick="loadLogs()">Թարմացնել</button>
+                </div>
+                <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
+                    <div class="table-responsive p-2 flex-grow-1" style="background-color: white">
+                        <table class="table table-sm table-striped mb-0 align-middle">
+                            <thead>
+                            <tr>
+                                <th class="text-center">Ժամ</th>
+                                <th class="text-center">Գործողություն</th>
+                                <th class="text-center">Կարգավիճակ</th>
+                                <th class="text-center">Սխալ</th>
+                            </tr>
+                            </thead>
+                            <tbody id="logsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const OP_NAMES = {
+        1: "Օպերատորներ",
+        2: "Մուտք",
+        3: "Ելք",
+        4: "Կտրոնի տպում",
+        5: "Կրկնօրինակ",
+        6: "Վերադարձ",
+        8: "Լոգո",
+        9: "Հաշվետվություն",
+        10: "Կտրոնի հարցում",
+        11: "Կանխիկ մուտք/ելք",
+        12: "Սարքի ժամ",
+        14: "Sync",
+        15: "Վճարային համակարգ"
+    };
+
+    function loadConfig() {
+        fetch("/v1/hdm/config")
+            .then(r => r.json())
+            .then(cfg => {
+                document.getElementById("cfgEnabled").checked = Boolean(cfg.enabled);
+                document.getElementById("cfgHost").value = cfg.host || "";
+                document.getElementById("cfgPort").value = cfg.port || 1024;
+                document.getElementById("cfgCashierId").value = cfg.cashierId || 1;
+                document.getElementById("cfgPrintMode").value = cfg.printMode || "P";
+                document.getElementById("cfgDefaultDep").value = cfg.defaultDep || 1;
+                document.getElementById("cfgDefaultAdg").value = cfg.defaultAdgCode || "";
+                document.getElementById("cfgPassword").placeholder = cfg.hasPassword ? "Պահպանված է" : "Գաղտնաբառ";
+                document.getElementById("cfgCashierPin").placeholder = cfg.hasPin ? "Պահպանված է" : "PIN";
+            });
+    }
+
+    document.getElementById("hdmConfigForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const body = {
+            enabled: document.getElementById("cfgEnabled").checked,
+            host: document.getElementById("cfgHost").value.trim(),
+            port: Number(document.getElementById("cfgPort").value),
+            cashierId: Number(document.getElementById("cfgCashierId").value),
+            printMode: document.getElementById("cfgPrintMode").value,
+            defaultDep: Number(document.getElementById("cfgDefaultDep").value) || 1,
+            defaultAdgCode: document.getElementById("cfgDefaultAdg").value.trim()
+        };
+        const pwd = document.getElementById("cfgPassword").value;
+        const pin = document.getElementById("cfgCashierPin").value;
+        if (pwd) body.password = pwd;
+        if (pin) body.cashierPin = pin;
+
+        fetch("/v1/hdm/config", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.error) return Swal.fire({ icon: "error", title: "Սխալ", text: res.error });
+                document.getElementById("cfgPassword").value = "";
+                document.getElementById("cfgCashierPin").value = "";
+                Swal.fire({ icon: "success", title: res.message, timer: 1200, showConfirmButton: false });
+                loadConfig();
+            });
+    });
+
+    function testConnection() {
+        const badge = document.getElementById("connBadge");
+        const box = document.getElementById("connResultBox");
+        badge.className = "badge bg-warning text-dark";
+        badge.textContent = "Ստուգվում է...";
+        box.className = "alert alert-info small mb-3";
+        box.textContent = "Միանում է ՀԴՄ սարքին...";
+
+        fetch("/v1/hdm/test-connection", { method: "POST" })
+            .then(r => r.json())
+            .then(res => {
+                if (!res.ok) {
+                    badge.className = "badge bg-light text-danger";
+                    badge.textContent = "Անհասանելի";
+                    box.className = "alert alert-danger small mb-3";
+                    box.textContent = res.error || "Չհաջողվեց միանալ";
+                } else {
+                    badge.className = "badge bg-success";
+                    badge.textContent = "Միացված է";
+                    box.className = "alert alert-success small mb-3";
+                    box.innerHTML = `Կապը հաջողվեց (${res.deviceTime || ""})`;
+                }
+                loadLogs();
+            })
+            .catch(err => {
+                badge.className = "badge bg-light text-danger";
+                badge.textContent = "Սխալ";
+                box.className = "alert alert-danger small mb-3";
+                box.textContent = err.message;
+            });
+    }
+
+    function loadLogs() {
+        fetch("/v1/hdm/logs")
+            .then(r => r.json())
+            .then(rows => {
+                const tbody = document.getElementById("logsBody");
+                tbody.innerHTML = "";
+                rows.forEach(l => {
+                    const tr = document.createElement("tr");
+                    const ok = l.status_code === 200;
+                    const timeStr = l.created_at ? new Date(l.created_at).toLocaleTimeString("hy-AM") : "-";
+                    tr.innerHTML = `
+                        <td class="text-center">${timeStr}</td>
+                        <td class="text-center">${OP_NAMES[l.op_code] || l.op_code}</td>
+                        <td class="text-center"><span class="badge ${ok ? "bg-success" : "bg-danger"}">${l.status_code ?? "ERR"}</span></td>
+                        <td class="text-center text-danger">${l.error_message || "—"}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+    }
+
+    loadConfig();
+    loadLogs();
+</script>
+</body>
+</html>

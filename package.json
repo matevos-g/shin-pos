@@ -1,4 +1,12 @@
 {
+  "scripts": {
+    "start": "node server.js",
+    "migrate": "node utils/migrate.js",
+    "assign-adg": "node utils/assignAdgCodes.js",
+    "hdm:upgrade": "node utils/migrate.js && node utils/assignAdgCodes.js",
+    "hdm:sim": "node dev/hdm-simulator/server.js",
+    "test": "node --test"
+  },
   "dependencies": {
     "csv-parser": "^3.2.0",
     "dotenv": "^17.2.2",
@@ -8,6 +16,7 @@
     "mysql2": "^3.15.1",
     "pdfkit": "^0.17.2",
     "pm2": "^6.0.13",
+    "qrcode": "^1.5.4",
     "uuid": "^13.0.0"
   }
 }

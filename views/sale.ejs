@@ -5,7 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <%- include('defaults/header') %>
     <title>Առևտրի Համակարգ</title>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .pay-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .pay-square-btn {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        .hdm-stepper { display: flex; align-items: flex-start; justify-content: space-between; position: relative; margin: 16px 0 8px; }
+        .hdm-stepper::before {
+            content: "";
+            position: absolute;
+            top: 16px;
+            left: 22px;
+            right: 22px;
+            height: 3px;
+            background: #dee2e6;
+            z-index: 0;
+        }
+        .hdm-step { position: relative; z-index: 1; flex: 1; text-align: center; padding: 0 4px; }
+        .hdm-step-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            margin: 0 auto 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e9ecef;
+            color: #6c757d;
+            border: 2px solid #dee2e6;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+        .hdm-step.active .hdm-step-circle { background: #cfe2ff; color: #0d6efd; border-color: #0d6efd; }
+        .hdm-step.done .hdm-step-circle { background: #198754; color: #fff; border-color: #198754; }
+        .hdm-step.error .hdm-step-circle { background: #dc3545; color: #fff; border-color: #dc3545; }
+        .hdm-step-label { font-size: 11px; line-height: 1.25; color: #495057; font-weight: 600; }
+    </style>
 </head>
 <body class="bg-secondary">
 <%- include('defaults/loading') %>
@@ -20,7 +63,7 @@
                 <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
                     <span>Ապրանքներ</span>
                     <input id="instanceSearch" type="text" class="form-control form-control-sm w-50"
-                           placeholder="Փնտրել..." oninput="filterInstances()">
+                           placeholder="Փնտրել..." oninput="filterInstances()" autocomplete="off">
                 </div>
                 <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
                     <div id="instance-buttons" class="list-group">
@@ -35,7 +78,7 @@
             <div class="card h-100">
                 <div class="card-header bg-success text-white">Մանրամասններ</div>
                 <div class="card-body d-flex flex-column">
-                    <form id="saleForm" class="d-flex flex-column flex-grow-1">
+                    <form id="saleForm" class="d-flex flex-column flex-grow-1" autocomplete="off">
                         <input type="hidden" id="instanceId">
 
                         <div class="mb-4">
@@ -57,12 +100,12 @@
 
                         <div class="mb-4">
                             <label class="form-label">Վաճառվող Քանակ</label>
-                            <input type="text" id="selling-qty" class="form-control" inputmode="decimal" lang="en">
+                            <input type="text" id="selling-qty" class="form-control" inputmode="decimal" lang="en" autocomplete="off">
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label">Վաճառքի Արժեք</label>
-                            <input type="text" class="form-control" id="sell-price" inputmode="decimal" lang="en">
+                            <input type="text" class="form-control" id="sell-price" inputmode="decimal" lang="en" autocomplete="off">
                         </div>
 
 
@@ -110,7 +153,7 @@
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <label class="me-2 fw-bold">Զեղչի Տոկոս:</label>
-                        <input type="number" class="form-control form-control-sm text-end w-50" id="receipt-discount" value="0">
+                        <input type="number" class="form-control form-control-sm text-end w-50" id="receipt-discount" value="0" autocomplete="off">
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <label class="me-2 fw-bold">Զեղչի Գին:</label>
@@ -129,6 +172,96 @@
             </div>
         </div>
 
+    </div>
+</div>
+
+<!-- Bootstrap Payment Flow Modal -->
+<div class="modal fade" id="paymentFlowModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="payModalTitle">Ընտրեք վճարման եղանակը</h5>
+                <button type="button" class="btn-close" id="payModalCloseBtn" data-bs-dismiss="modal" aria-label="Փակել"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Step 1: 3 Square Icon Buttons -->
+                <div id="pay-step-select">
+                    <div class="text-center mb-3 fs-4 fw-bold" id="pay-modal-total">0.00 ֏</div>
+                    <div class="pay-grid">
+                        <button type="button" id="pay-btn-cash" class="btn btn-success pay-square-btn">
+                            <i class="bi bi-cash-coin fs-1"></i>
+                            <span>Կանխիկ</span>
+                        </button>
+                        <button type="button" id="pay-btn-card" class="btn btn-primary pay-square-btn">
+                            <i class="bi bi-credit-card-2-front fs-1"></i>
+                            <span>Քարտ</span>
+                        </button>
+                        <button type="button" id="pay-btn-complex" class="btn btn-warning pay-square-btn">
+                            <i class="bi bi-wallet2 fs-1"></i>
+                            <span>Համակցված</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2a: Cash (Money Given + Change) -->
+                <div id="pay-step-cash" class="d-none">
+                    <div class="text-center mb-3 fw-bold fs-5" id="bs-cash-total">Ընդամենը՝ 0.00 ֏</div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Տրված գումար (֏)</label>
+                        <input id="bs-cash-given" type="number" class="form-control form-control-lg text-end" step="0.01" min="0" autocomplete="off">
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setCashGivenExact()">Ճիշտ գումար</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="setCashGiven(1000)">1,000</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="setCashGiven(2000)">2,000</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="setCashGiven(5000)">5,000</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="setCashGiven(10000)">10,000</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="setCashGiven(20000)">20,000</button>
+                    </div>
+                    <div class="p-2 rounded bg-light border d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">Մանրադրամ՝</span>
+                        <span class="fs-4 fw-bold text-success" id="bs-cash-change">0.00 ֏</span>
+                    </div>
+                    <div id="bs-cash-error" class="alert alert-danger py-2 small d-none mt-2 mb-0"></div>
+                </div>
+
+                <!-- Step 2: Complex (Card + Cash) Inputs -->
+                <div id="pay-step-complex" class="d-none">
+                    <div class="text-center mb-3 fw-bold fs-5" id="bs-complex-total">Ընդամենը՝ 0.00 ֏</div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Քարտով (֏)</label>
+                        <input id="bs-complex-card" type="number" class="form-control" step="0.01" min="0" autocomplete="off">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Կանխիկ (֏)</label>
+                        <input id="bs-complex-cash" type="number" class="form-control" step="0.01" min="0" autocomplete="off">
+                    </div>
+                    <div id="bs-complex-error" class="alert alert-danger py-2 small d-none mt-2 mb-0"></div>
+                </div>
+
+                <!-- Step 3: Live Progress Stepper -->
+                <div id="pay-step-progress" class="d-none">
+                    <div class="hdm-stepper" id="bs-hdm-stepper"></div>
+                </div>
+
+                <!-- Step 4: Final Result / Retry / Print -->
+                <div id="pay-step-result" class="d-none text-center">
+                    <div id="bs-result-icon" class="mb-2"></div>
+                    <div id="bs-result-fiscal"></div>
+                    <p class="mb-2">Կարող եք տպել կտրոնը։</p>
+                    <a href="#" target="_blank" id="bs-print-link" class="btn btn-primary">
+                        <i class="bi bi-printer me-1"></i> Տպել
+                    </a>
+                </div>
+            </div>
+            <div class="modal-footer" id="payModalFooter">
+                <button type="button" class="btn btn-secondary" id="bs-cancel-btn" data-bs-dismiss="modal">Չեղարկել</button>
+                <button type="button" class="btn btn-outline-secondary d-none" id="bs-cash-back">Հետ</button>
+                <button type="button" class="btn btn-success d-none" id="bs-cash-confirm">Հաստատել</button>
+                <button type="button" class="btn btn-outline-secondary d-none" id="bs-complex-back">Հետ</button>
+                <button type="button" class="btn btn-success d-none" id="bs-complex-confirm">Հաստատել</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -278,14 +411,17 @@
         });
 
         const discountPct = Number(document.getElementById("receipt-discount").value) || 0;
-        const discountAmt = (total * discountPct) / 100;
-        const finalTotal = total - discountAmt;
+        const discountAmt = Math.round(((total * discountPct) / 100) * 100) / 100;
+        const finalTotal = Math.round((total - discountAmt) * 100) / 100;
+        const finalProfit = Math.round((profit - discountAmt) * 100) / 100;
 
         document.getElementById("receipt-total-sec").value = total.toFixed(2);
         document.getElementById("receipt-discount-total").value = discountAmt.toFixed(2);
         document.getElementById("receipt-total").value = finalTotal.toFixed(2);
-        document.getElementById("receipt-profit").value = profit.toFixed(2);
+        document.getElementById("receipt-profit").value = finalProfit.toFixed(2);
     }
+
+    document.getElementById("receipt-discount").addEventListener("input", updateReceipt);
 
     function editPrice(idx) {
         const item = cart[idx];
@@ -300,14 +436,14 @@
             <input id="swal-new-price" type="number"
                    class="swal2-input"
                    style="width:100%; margin:0;"
-                   value="${item.price}" step="0.01" min="0">
+                   value="${item.price}" step="0.01" min="0" autocomplete="off">
         </div>
         <div style="flex:1; text-align:left;">
             <label class="form-label fw-bold mb-1">Քանակ</label>
             <input id="swal-new-qty" type="number"
                    class="swal2-input"
                    style="width:100%; margin:0;"
-                   value="${item.quantity}" step="0.0001" min="0">
+                   value="${item.quantity}" step="0.0001" min="0" autocomplete="off">
         </div>
     </div>
 `,
@@ -407,56 +543,435 @@
 
 
 
+    let hdmEnabled = false;
+
+    function buildStepperSteps(paid_card) {
+        const steps = [{ id: "save_order", label: "Պատվերի պահպանում" }];
+        if (hdmEnabled) {
+            steps.push({ id: "hdm_connect", label: "Կապ ՀԴՄ-ի հետ" });
+            steps.push({ id: "hdm_send", label: "Տվյալների ուղարկում" });
+            if (paid_card > 0) {
+                steps.push({ id: "hdm_card", label: "Քարտային տերմինալ" });
+            }
+            steps.push({ id: "hdm_response", label: "Ֆիսկալ տպում" });
+        }
+        return steps;
+    }
+
+    function updateStepperNode(stepId, status) {
+        const el = document.querySelector(`.hdm-step[data-step="${stepId}"]`);
+        if (!el) return;
+        el.classList.remove("active", "done", "error");
+        const circle = el.querySelector(".hdm-step-circle");
+        if (status === "active") {
+            el.classList.add("active");
+            circle.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+        } else if (status === "done") {
+            el.classList.add("done");
+            circle.innerHTML = '<i class="bi bi-check-lg"></i>';
+        } else if (status === "error") {
+            el.classList.add("error");
+            circle.innerHTML = '<i class="bi bi-x-lg"></i>';
+        }
+    }
+
+    let currentOrderTotal = 0;
+    let lastCashChange = 0;
+    let autoCloseTimer = null;
+
+    function getPaymentModal() {
+        return bootstrap.Modal.getOrCreateInstance(document.getElementById("paymentFlowModal"));
+    }
+
+    document.getElementById("paymentFlowModal").addEventListener("hidden.bs.modal", () => {
+        if (autoCloseTimer) {
+            clearTimeout(autoCloseTimer);
+            autoCloseTimer = null;
+        }
+        const searchEl = document.getElementById("instanceSearch");
+        if (searchEl) searchEl.focus();
+    });
+
+    function showPaySection(sectionId, title, { showClose = true, showCancel = true, showCashActions = false, showComplexActions = false, cancelText = "Չեղարկել" } = {}) {
+        if (autoCloseTimer) {
+            clearTimeout(autoCloseTimer);
+            autoCloseTimer = null;
+        }
+        ["pay-step-select", "pay-step-cash", "pay-step-complex", "pay-step-progress", "pay-step-result"].forEach(id => {
+            document.getElementById(id).classList.toggle("d-none", id !== sectionId);
+        });
+        document.getElementById("payModalTitle").textContent = title;
+        document.getElementById("payModalCloseBtn").classList.toggle("d-none", !showClose);
+
+        const cancelBtn = document.getElementById("bs-cancel-btn");
+        cancelBtn.textContent = cancelText;
+        cancelBtn.classList.toggle("d-none", !showCancel);
+
+        document.getElementById("bs-cash-back").classList.toggle("d-none", !showCashActions);
+        document.getElementById("bs-cash-confirm").classList.toggle("d-none", !showCashActions);
+        document.getElementById("bs-complex-back").classList.toggle("d-none", !showComplexActions);
+        document.getElementById("bs-complex-confirm").classList.toggle("d-none", !showComplexActions);
+        document.getElementById("payModalFooter").classList.toggle("d-none", !showCancel && !showCashActions && !showComplexActions);
+    }
+
+    function showFinalOrderModal(data) {
+        if (data.error) {
+            getPaymentModal().hide();
+            Swal.fire({ title: "Սխալ", text: data.error, icon: "error" });
+            return;
+        }
+
+        const orderId = data.orderId;
+        const fiscal = data.fiscal || { status: "none" };
+        let fiscalHtml = "";
+        let iconHtml = '<i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>';
+        let modalTitle = "Պատվերը պահպանվեց";
+
+        if (fiscal.status === "printed") {
+            fiscalHtml = `
+                <div class="alert alert-success py-2 small text-start">
+                    <div><b>ՀԴՄ Ֆիսկալ՝</b> ${fiscal.fiscal || "-"}</div>
+                    <div><b>Կտրոնի N (ԿՀ)՝</b> ${fiscal.rseq ?? "-"}</div>
+                    <div><b>Մանրադրամ՝</b> ${Number(fiscal.change || 0).toFixed(2)} ֏</div>
+                </div>
+            `;
+        } else if (fiscal.status === "failed") {
+            iconHtml = '<i class="bi bi-exclamation-triangle-fill text-warning" style="font-size: 3rem;"></i>';
+            modalTitle = "Պատվերը պահպանվեց, ՀԴՄ տպումը ձախողվեց";
+            fiscalHtml = `
+                <div class="alert alert-danger py-2 small text-start" id="fiscal-error-box">
+                    <div><b>ՀԴՄ Սխալ՝</b> ${fiscal.error || "Անհայտ սխալ"}</div>
+                    <button type="button" class="btn btn-sm btn-warning mt-2" onclick="retryFiscalPrint('${orderId}', this)">
+                        Կրկին փորձել ՀԴՄ տպումը
+                    </button>
+                </div>
+            `;
+        } else if (lastCashChange > 0) {
+            fiscalHtml = `
+                <div class="alert alert-success py-2 small text-start">
+                    <div><b>Մանրադրամ՝</b> ${lastCashChange.toFixed(2)} ֏</div>
+                </div>
+            `;
+        }
+
+        document.getElementById("bs-result-icon").innerHTML = iconHtml;
+        document.getElementById("bs-result-fiscal").innerHTML = fiscalHtml;
+        document.getElementById("bs-print-link").href = `/v1/report?type=sales&order_id=${orderId}`;
+
+        showPaySection("pay-step-result", modalTitle, {
+            showClose: true,
+            showCancel: true,
+            showComplexActions: false,
+            cancelText: "Փակել"
+        });
+        getPaymentModal().show();
+
+        // Reset UI
+        cart = [];
+        document.getElementById("receipt-discount").value = "0";
+        updateReceipt();
+        loadInstances();
+
+        if (fiscal.status !== "failed") {
+            autoCloseTimer = setTimeout(() => {
+                getPaymentModal().hide();
+            }, 2500);
+        }
+    }
+
+    async function submitOrder({ payment_method, paid_cash, paid_card }) {
+        const discount_percent = Number(document.getElementById("receipt-discount").value) || 0;
+        const discount_amount = Number(document.getElementById("receipt-discount-total").value) || 0;
+        const total = Number(document.getElementById("receipt-total").value);
+        const profit = Number(document.getElementById("receipt-profit").value);
+
+        const steps = buildStepperSteps(paid_card);
+        document.getElementById("bs-hdm-stepper").innerHTML = steps
+            .map((s, idx) => `
+                <div class="hdm-step" data-step="${s.id}">
+                    <div class="hdm-step-circle">${idx + 1}</div>
+                    <div class="hdm-step-label">${s.label}</div>
+                </div>
+            `)
+            .join("");
+
+        showPaySection("pay-step-progress", hdmEnabled ? "ՀԴՄ Գործընթաց" : "Պահպանվում է...", {
+            showClose: false,
+            showCancel: false,
+            showComplexActions: false
+        });
+        getPaymentModal().show();
+
+        try {
+            const res = await fetch("/v1/order?stream=1", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    discount: discount_amount,
+                    discount_percent,
+                    discount_amount,
+                    total,
+                    profit,
+                    payment_method,
+                    paid_cash,
+                    paid_card,
+                    use_ext_pos: false,
+                    payment_system: paid_card > 0 ? 1 : null,
+                    print_fiscal: hdmEnabled,
+                    items: cart
+                })
+            });
+
+            if (!res.body) {
+                const json = await res.json();
+                return showFinalOrderModal(json);
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let sseBuf = "";
+            let finalData = null;
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                sseBuf += decoder.decode(value, { stream: true });
+
+                let sepIdx;
+                while ((sepIdx = sseBuf.indexOf("\n\n")) !== -1) {
+                    const rawEvent = sseBuf.slice(0, sepIdx);
+                    sseBuf = sseBuf.slice(sepIdx + 2);
+                    const lines = rawEvent.split(/\r?\n/);
+                    let eventName = "message";
+                    let dataLine = "";
+                    for (const line of lines) {
+                        if (line.startsWith("event:")) eventName = line.slice(6).trim();
+                        else if (line.startsWith("data:")) dataLine += line.slice(5).trim();
+                    }
+                    if (!dataLine) continue;
+                    const parsed = JSON.parse(dataLine);
+                    if (eventName === "step") {
+                        updateStepperNode(parsed.step, parsed.status);
+                    } else if (eventName === "complete") {
+                        finalData = parsed;
+                    }
+                }
+            }
+
+            setTimeout(() => {
+                showFinalOrderModal(finalData || { error: "Անավարտ պատասխան" });
+            }, 350);
+        } catch (err) {
+            getPaymentModal().hide();
+            Swal.fire({ title: "Սխալ", text: err.message, icon: "error" });
+        }
+    }
+
+    function openComplexPaymentModal(total) {
+        currentOrderTotal = total;
+        document.getElementById("bs-complex-total").textContent = `Ընդամենը՝ ${total.toFixed(2)} ֏`;
+        const cardInput = document.getElementById("bs-complex-card");
+        const cashInput = document.getElementById("bs-complex-cash");
+        const errBox = document.getElementById("bs-complex-error");
+        cardInput.max = String(total);
+        cardInput.value = total.toFixed(2);
+        cashInput.value = "0.00";
+        errBox.classList.add("d-none");
+
+        showPaySection("pay-step-complex", "Համակցված Վճարում", {
+            showClose: true,
+            showCancel: true,
+            showComplexActions: true
+        });
+        setTimeout(() => {
+            cardInput.focus();
+            cardInput.select();
+        }, 120);
+    }
+
+    document.getElementById("bs-complex-card").addEventListener("input", () => {
+        const cardInput = document.getElementById("bs-complex-card");
+        const cashInput = document.getElementById("bs-complex-cash");
+        const cardVal = Math.max(0, Math.min(currentOrderTotal, parseFloat(cardInput.value) || 0));
+        cashInput.value = Math.max(0, currentOrderTotal - cardVal).toFixed(2);
+    });
+
+    document.getElementById("bs-complex-cash").addEventListener("input", () => {
+        const cardInput = document.getElementById("bs-complex-card");
+        const cashInput = document.getElementById("bs-complex-cash");
+        const cashVal = Math.max(0, parseFloat(cashInput.value) || 0);
+        if (cashVal <= currentOrderTotal) {
+            cardInput.value = Math.max(0, currentOrderTotal - cashVal).toFixed(2);
+        }
+    });
+
+    document.getElementById("bs-complex-back").addEventListener("click", () => {
+        showPaySection("pay-step-select", "Ընտրեք վճարման եղանակը", {
+            showClose: true,
+            showCancel: true,
+            showComplexActions: false
+        });
+    });
+
+    document.getElementById("bs-complex-confirm").addEventListener("click", () => {
+        const errBox = document.getElementById("bs-complex-error");
+        const paid_card = Math.round((parseFloat(document.getElementById("bs-complex-card").value) || 0) * 100) / 100;
+        const paid_cash = Math.round((parseFloat(document.getElementById("bs-complex-cash").value) || 0) * 100) / 100;
+
+        if (paid_card <= 0) {
+            errBox.textContent = "Քարտով գումարը պետք է լինի 0-ից մեծ";
+            return errBox.classList.remove("d-none");
+        }
+        if (paid_card > currentOrderTotal) {
+            errBox.textContent = "Քարտով գումարը չի կարող գերազանցել ընդհանուրը";
+            return errBox.classList.remove("d-none");
+        }
+        if (paid_cash + paid_card < currentOrderTotal - 0.001) {
+            errBox.textContent = "Մուծված գումարը պակաս է ընդհանուրից";
+            return errBox.classList.remove("d-none");
+        }
+        errBox.classList.add("d-none");
+        lastCashChange = Math.round(Math.max(0, paid_cash + paid_card - currentOrderTotal) * 100) / 100;
+        submitOrder({
+            payment_method: "mixed",
+            paid_cash,
+            paid_card
+        });
+    });
+
+    function updateCashChangeDisplay() {
+        const given = parseFloat(document.getElementById("bs-cash-given").value) || 0;
+        const diff = Math.round((given - currentOrderTotal) * 100) / 100;
+        const changeEl = document.getElementById("bs-cash-change");
+        const errBox = document.getElementById("bs-cash-error");
+        errBox.classList.add("d-none");
+
+        if (diff >= 0) {
+            changeEl.textContent = `${diff.toFixed(2)} ֏`;
+            changeEl.className = "fs-4 fw-bold text-success";
+        } else {
+            changeEl.textContent = `Պակաս՝ ${Math.abs(diff).toFixed(2)} ֏`;
+            changeEl.className = "fs-5 fw-bold text-danger";
+        }
+    }
+
+    function setCashGiven(amount) {
+        document.getElementById("bs-cash-given").value = Number(amount).toFixed(2);
+        updateCashChangeDisplay();
+    }
+
+    function setCashGivenExact() {
+        setCashGiven(currentOrderTotal);
+    }
+
+    function openCashPaymentModal(total) {
+        currentOrderTotal = total;
+        document.getElementById("bs-cash-total").textContent = `Ընդամենը՝ ${total.toFixed(2)} ֏`;
+        const givenInput = document.getElementById("bs-cash-given");
+        givenInput.value = total.toFixed(2);
+        updateCashChangeDisplay();
+
+        showPaySection("pay-step-cash", "Կանխիկ Վճարում", {
+            showClose: true,
+            showCancel: true,
+            showCashActions: true,
+            showComplexActions: false
+        });
+        setTimeout(() => {
+            givenInput.focus();
+            givenInput.select();
+        }, 120);
+    }
+
+    function confirmCashPayment() {
+        const errBox = document.getElementById("bs-cash-error");
+        const given = Math.round((parseFloat(document.getElementById("bs-cash-given").value) || 0) * 100) / 100;
+        if (given < currentOrderTotal - 0.001) {
+            errBox.textContent = "Տրված գումարը պակաս է ընդհանուրից";
+            return errBox.classList.remove("d-none");
+        }
+        errBox.classList.add("d-none");
+        lastCashChange = Math.round(Math.max(0, given - currentOrderTotal) * 100) / 100;
+        submitOrder({ payment_method: "cash", paid_cash: given, paid_card: 0 });
+    }
+
+    document.getElementById("bs-cash-given").addEventListener("input", updateCashChangeDisplay);
+    document.getElementById("bs-cash-given").addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            confirmCashPayment();
+        }
+    });
+    document.getElementById("bs-cash-back").addEventListener("click", () => {
+        showPaySection("pay-step-select", "Ընտրեք վճարման եղանակը", {
+            showClose: true,
+            showCancel: true,
+            showCashActions: false,
+            showComplexActions: false
+        });
+    });
+    document.getElementById("bs-cash-confirm").addEventListener("click", confirmCashPayment);
+
+    document.getElementById("pay-btn-cash").addEventListener("click", () => {
+        openCashPaymentModal(currentOrderTotal);
+    });
+
+    document.getElementById("pay-btn-card").addEventListener("click", () => {
+        lastCashChange = 0;
+        submitOrder({ payment_method: "card", paid_cash: 0, paid_card: currentOrderTotal });
+    });
+
+    document.getElementById("pay-btn-complex").addEventListener("click", () => {
+        openComplexPaymentModal(currentOrderTotal);
+    });
+
     document.getElementById("confirm-order").addEventListener("click", () => {
         if (cart.length === 0)
             return Swal.fire({ title: "Սխալ", text: "Կտրոնը դատարկ է", icon: "error" });
 
-        const discount = Number(document.getElementById("receipt-discount").value) || 0;
-        const total = Number(document.getElementById("receipt-total").value);
-        const profit = Number(document.getElementById("receipt-profit").value);
+        currentOrderTotal = Math.round((Number(document.getElementById("receipt-total").value) || 0) * 100) / 100;
+        document.getElementById("pay-modal-total").textContent = `${currentOrderTotal.toFixed(2)} ֏`;
+        showPaySection("pay-step-select", "Ընտրեք վճարման եղանակը", {
+            showClose: true,
+            showCancel: true,
+            showComplexActions: false
+        });
+        getPaymentModal().show();
+    });
 
-        fetch("/v1/order", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ discount, total, profit, items: cart })
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (data.error) {
-                    Swal.fire({ title: "Սխալ", text: data.error, icon: "error" });
+    function retryFiscalPrint(orderId, btn) {
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Տպվում է...";
+        }
+        fetch(`/v1/hdm/orders/${orderId}/print`, { method: "POST" })
+            .then(r => r.json())
+            .then(res => {
+                const box = document.getElementById("fiscal-error-box");
+                if (res.error) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = "Կրկին փորձել ՀԴՄ տպումը";
+                    }
+                    if (box) box.querySelector("div").innerHTML = `<b>ՀԴՄ Սխալ՝</b> ${res.error}`;
                     return;
                 }
-
-                const orderId = data.orderId;
-                console.log(orderId);
-                console.log(data);
-
-                // build a real link and attach it in the swal
-                Swal.fire({
-                    title: "Պատվերը պահպանվեց",
-                    html: `
-                    <p>Կարող եք տպել կտրոնը։</p>
-                    <a href="/v1/report?type=sales&order_id=${orderId}"
-                       target="_blank"
-                       id="printLink"
-                       class="swal2-confirm swal2-styled"
-                       style="margin-top:10px">
-                       Տպել
-                    </a>
-                `,
-                    showConfirmButton: false,
-                    showCancelButton: true,
-                    cancelButtonText: "Փակել",
-                    allowOutsideClick: false,
-                    allowEscapeKey: false
-                });
-
-                // Reset UI
-                cart = [];
-                updateReceipt();
-                loadInstances();
+                if (box) {
+                    box.className = "alert alert-success py-2 small text-start";
+                    box.innerHTML = `
+                        <div><b>ՀԴՄ Ֆիսկալ՝</b> ${res.fiscal || "-"}</div>
+                        <div><b>Կտրոնի N (ԿՀ)՝</b> ${res.rseq ?? "-"}</div>
+                        <div><b>Մանրադրամ՝</b> ${Number(res.change || 0).toFixed(2)} ֏</div>
+                    `;
+                }
+            })
+            .catch(err => {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = "Կրկին փորձել ՀԴՄ տպումը";
+                }
             });
-    });
+    }
     (function setupFieldNavigation() {
         const form = document.getElementById("saleForm");
         const searchInput = document.getElementById("instanceSearch");
@@ -466,7 +981,7 @@
             .filter(el => !el.disabled && el.type !== "hidden");
 
         function isModalOpen() {
-            return typeof Swal !== "undefined" && Swal.isVisible && Swal.isVisible();
+            return Boolean(document.querySelector(".modal.show")) || (typeof Swal !== "undefined" && Swal.isVisible && Swal.isVisible());
         }
 
         function validateField(field) {
@@ -594,6 +1109,14 @@
 
 
     // Init
+    fetch("/v1/hdm/status")
+        .then(r => r.ok ? r.json() : null)
+        .then(st => {
+            if (st && typeof st.enabled === "boolean") {
+                hdmEnabled = st.enabled;
+            }
+        })
+        .catch(() => {});
     loadInstances();
 </script>
 </body>

@@ -175,25 +175,37 @@ if not "%SQL_ERR%"=="0" (
     goto :fail
 )
 
-set "BACKUP_SQL="
-if exist "backups\pos_full_backup.sql" (
-    set "BACKUP_SQL=backups\pos_full_backup.sql"
-) else if exist "pos_full_backup.sql" (
-    set "BACKUP_SQL=pos_full_backup.sql"
-) else (
-    echo ERROR: Neither backups\pos_full_backup.sql nor pos_full_backup.sql was found.
-    goto :fail
-)
-
-echo Importing "%BACKUP_SQL%" into "%DB_NAME%"...
+set "HAS_PRODUCTS="
 set "MYSQL_PWD=%DB_PASSWORD%"
-"%MYSQL_EXE%" --host="%DB_HOST%" --port="%DB_PORT%" --user="%DB_USER%" --default-character-set=utf8mb4 "%DB_NAME%" < "%BACKUP_SQL%"
-set "IMP_ERR=%ERRORLEVEL%"
+for /f "delims=" %%T in ('"%MYSQL_EXE%" --host="%DB_HOST%" --port="%DB_PORT%" --user="%DB_USER%" -N -B -e "SHOW TABLES LIKE 'products';" "%DB_NAME%" 2^>nul') do (
+    set "HAS_PRODUCTS=%%T"
+)
 set "MYSQL_PWD="
 
-if not "%IMP_ERR%"=="0" (
-    echo ERROR: Failed to import "%BACKUP_SQL%".
-    goto :fail
+if defined HAS_PRODUCTS (
+    echo Existing database detected ^("products" table already exists^).
+    echo Skipping backup SQL import to preserve existing production data.
+) else (
+    set "BACKUP_SQL="
+    if exist "backups\pos_full_backup.sql" (
+        set "BACKUP_SQL=backups\pos_full_backup.sql"
+    ) else if exist "pos_full_backup.sql" (
+        set "BACKUP_SQL=pos_full_backup.sql"
+    ) else (
+        echo ERROR: Neither backups\pos_full_backup.sql nor pos_full_backup.sql was found.
+        goto :fail
+    )
+
+    echo Importing "!BACKUP_SQL!" into "%DB_NAME%"...
+    set "MYSQL_PWD=%DB_PASSWORD%"
+    "%MYSQL_EXE%" --host="%DB_HOST%" --port="%DB_PORT%" --user="%DB_USER%" --default-character-set=utf8mb4 "%DB_NAME%" < "!BACKUP_SQL!"
+    set "IMP_ERR=%ERRORLEVEL%"
+    set "MYSQL_PWD="
+
+    if not "!IMP_ERR!"=="0" (
+        echo ERROR: Failed to import "!BACKUP_SQL!".
+        goto :fail
+    )
 )
 
 echo Verifying connection and tables...
@@ -204,6 +216,20 @@ set "MYSQL_PWD="
 
 if not "%VER_ERR%"=="0" (
     echo ERROR: Verification query failed.
+    goto :fail
+)
+
+echo Running additive HDM migrations...
+call node "%REPO_DIR%\utils\migrate.js"
+if errorlevel 1 (
+    echo ERROR: Failed to run additive HDM migrations.
+    goto :fail
+)
+
+echo Assigning ADG (ATGAA) codes to existing products...
+call node "%REPO_DIR%\utils\assignAdgCodes.js"
+if errorlevel 1 (
+    echo ERROR: Failed to assign ADG codes to products.
     goto :fail
 )
 

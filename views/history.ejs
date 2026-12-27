@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="hy">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%- include('defaults/header') %>
+    <title>Գնումների Պատմություն</title>
+</head>
+<body class="bg-secondary">
+<%- include('defaults/loading') %>
+<%- include('defaults/back') %>
+
+<div class="container-fluid pt-5">
+    <div class="row" style="height: 90vh">
+        <div class="col-12">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <span>Գնումների Պատմություն</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="text" id="historySearch" class="form-control form-control-sm" style="max-width: 220px;" placeholder="Փնտրել..." oninput="filterHistory()" autocomplete="off">
+                        <button class="btn btn-sm btn-light" onclick="loadHistory()">Թարմացնել</button>
+                    </div>
+                </div>
+                <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden; background: #f8f9fa;">
+                    <div id="historyCards" class="row g-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Return Bootstrap Modal -->
+<div class="modal fade" id="returnModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title fw-bold">Կտրոնի Վերադարձ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Փակել"></button>
+            </div>
+            <div class="modal-body" id="returnModalBody">Բեռնվում է...</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Փակել</button>
+                <button type="button" class="btn btn-danger" id="confirmReturnBtn" onclick="executeReturn()">Հաստատել Վերադարձը</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allOrders = [];
+    let activeReturn = null;
+
+    function loadHistory() {
+        fetch("/v1/hdm/orders")
+            .then(r => r.json())
+            .then(rows => {
+                allOrders = rows;
+                renderHistory(rows);
+            });
+    }
+
+    function filterHistory() {
+        const q = document.getElementById("historySearch").value.trim().toLowerCase();
+        if (!q) return renderHistory(allOrders);
+        renderHistory(allOrders.filter(o =>
+            String(o.hdm_fiscal || "").toLowerCase().includes(q) ||
+            String(o.hdm_rseq || "").includes(q) ||
+            String(o.total || "").includes(q)
+        ));
+    }
+
+    function renderHistory(rows) {
+        const container = document.getElementById("historyCards");
+        container.innerHTML = "";
+
+        if (!rows.length) {
+            container.innerHTML = '<div class="col-12 text-center text-muted mt-4">Գնումներ չկան</div>';
+            return;
+        }
+
+        const methodMap = { cash: "Կանխիկ", card: "Քարտ", mixed: "Համակցված", prepayment: "Կանխավճար" };
+        const statusLabel = { printed: "Տպված", failed: "Ձախողված", returned: "Վերադարձված", pending: "Սպասում", none: "Առանց ՀԴՄ" };
+        const badgeMap = { printed: "bg-success", failed: "bg-danger", returned: "bg-warning text-dark", pending: "bg-info", none: "bg-secondary" };
+
+        rows.forEach(o => {
+            const col = document.createElement("div");
+            col.className = "col-md-6 col-xl-4";
+
+            const dateStr = new Date(o.created_at).toLocaleString("hy-AM");
+            const badgeCls = badgeMap[o.fiscal_status] || "bg-secondary";
+            const statusText = statusLabel[o.fiscal_status] || o.fiscal_status;
+
+            let actionBtns = `
+                <a href="/v1/report?type=sales&order_id=${o.id}" target="_blank" class="btn btn-sm btn-primary flex-fill">
+                    <i class="bi bi-printer me-1"></i>Տպել
+                </a>
+            `;
+            if (o.fiscal_status === "pending" || o.fiscal_status === "failed" || o.fiscal_status === "none") {
+                actionBtns += `
+                    <button class="btn btn-sm btn-success flex-fill" onclick="retryPrint('${o.id}')">
+                        Տպել ՀԴՄ
+                    </button>
+                `;
+            } else if (o.fiscal_status === "printed" && o.hdm_crn && o.hdm_rseq) {
+                actionBtns += `
+                    <button class="btn btn-sm btn-warning flex-fill" onclick="openReturnModal('${o.id}', '${o.hdm_crn}', '${o.hdm_rseq}')">
+                        Վերադարձ
+                    </button>
+                `;
+            }
+
+            col.innerHTML = `
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fs-4 fw-bold">${Number(o.total).toFixed(2)} ֏</span>
+                            <span class="badge ${badgeCls}">${statusText}</span>
+                        </div>
+                        <div class="small text-muted mb-1">${dateStr}</div>
+                        <div class="small mb-1">Վճարում՝ <b>${methodMap[o.payment_method] || "—"}</b></div>
+                        <div class="small mb-3">
+                            ${o.hdm_fiscal ? `Ֆիսկալ՝ <b>${o.hdm_fiscal}</b> (ԿՀ ${o.hdm_rseq ?? "-"})` : "Ֆիսկալ՝ —"}
+                        </div>
+                        <div class="d-flex gap-2 mt-auto">
+                            ${actionBtns}
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(col);
+        });
+    }
+
+    function retryPrint(orderId) {
+        fetch(`/v1/hdm/orders/${orderId}/print`, { method: "POST" })
+            .then(r => r.json())
+            .then(res => {
+                if (res.error) Swal.fire({ icon: "error", title: "Սխալ", text: res.error });
+                else Swal.fire({ icon: "success", title: "Կտրոնը տպվեց", timer: 1200, showConfirmButton: false });
+                loadHistory();
+            });
+    }
+
+    function openReturnModal(orderId, crn, rseq) {
+        activeReturn = null;
+        document.getElementById("returnModalBody").innerHTML = "Բեռնվում է...";
+        document.getElementById("confirmReturnBtn").disabled = true;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("returnModal")).show();
+
+        fetch(`/v1/hdm/receipt/${encodeURIComponent(crn)}/${encodeURIComponent(rseq)}`)
+            .then(r => r.json())
+            .then(rec => {
+                if (rec.error) {
+                    document.getElementById("returnModalBody").innerHTML = `<div class="alert alert-danger">${rec.error}</div>`;
+                    return;
+                }
+                activeReturn = {
+                    orderId,
+                    crn,
+                    returnTicketId: rseq,
+                    cashAmountForReturn: Number(rec.cash || 0),
+                    cardAmountForReturn: Number(rec.card || 0)
+                };
+                document.getElementById("returnModalBody").innerHTML = `
+                    <div><b>ԿՀ (rseq)՝</b> ${rseq} | <b>ԳՀ՝</b> ${crn}</div>
+                    <div class="mt-2"><b>Ընդամենը՝</b> ${rec.ta} ֏ (Կանխիկ՝ ${rec.cash}, Քարտ՝ ${rec.card})</div>
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" id="retRestoreStock" checked>
+                        <label class="form-check-label fw-bold" for="retRestoreStock">Վերադարձնել ապրանքների քանակը պահեստ</label>
+                    </div>
+                `;
+                document.getElementById("confirmReturnBtn").disabled = false;
+            });
+    }
+
+    function executeReturn() {
+        if (!activeReturn) return;
+        const restoreStock = document.getElementById("retRestoreStock")?.checked || false;
+        fetch("/v1/hdm/returns", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...activeReturn, restoreStock })
+        })
+            .then(r => r.json())
+            .then(res => {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById("returnModal")).hide();
+                if (res.error) Swal.fire({ icon: "error", title: "Սխալ", text: res.error });
+                else Swal.fire({ icon: "success", title: res.message, timer: 1400, showConfirmButton: false });
+                loadHistory();
+            });
+    }
+
+    loadHistory();
+</script>
+</body>
+</html>

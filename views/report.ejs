@@ -9,47 +9,70 @@
 <body>
 <%- include('defaults/back') %>
 
-<div class="container pt-5">
-    <div class="row g-3">
-        <!-- Sales -->
-        <div class="col-md-4">
-            <button class="btn btn-primary w-100" onclick="openReportModal('sales')">
-                Վաճառքի հաշվետվություն
-            </button>
-        </div>
-        <!-- Products -->
-        <div class="col-md-4">
-            <button class="btn btn-success w-100" onclick="openReportModal('products')">
-                Պահեստ
-            </button>
-        </div>
-        <!-- Vendors -->
-        <div class="col-md-4">
-            <button class="btn btn-warning w-100" onclick="openReportModal('dept')">
-                Պարտքեր
-            </button>
+<div class="text-center w-100">
+    <div class="container" style="max-width: 700px">
+        <div class="row g-3 justify-content-center">
+            <!-- Row 1: Red, Green, Blue -->
+            <div class="col-4 d-flex justify-content-center">
+                <button class="btn btn-danger w-100 h-100 btn-square" onclick="openReportModal('sales')">
+                    <i class="bi bi-receipt"></i>
+                    Վաճառք
+                </button>
+            </div>
+            <div class="col-4 d-flex justify-content-center">
+                <button class="btn btn-success w-100 h-100 btn-square" onclick="openReportModal('products')">
+                    <i class="bi bi-box-seam"></i>
+                    Պահեստ
+                </button>
+            </div>
+            <div class="col-4 d-flex justify-content-center">
+                <button class="btn btn-primary w-100 h-100 btn-square" onclick="openReportModal('dept')">
+                    <i class="bi bi-wallet2"></i>
+                    Պարտքեր
+                </button>
+            </div>
+
+            <!-- Row 2: Red, Green, Blue -->
+            <div class="col-4 d-flex justify-content-center">
+                <button class="btn btn-danger w-100 h-100 btn-square" onclick="openReportModal('profit')">
+                    <i class="bi bi-graph-up-arrow"></i>
+                    Օգուտ
+                </button>
+            </div>
+            <div class="col-4 d-flex justify-content-center">
+                <button class="btn btn-success w-100 h-100 btn-square" onclick="printHdmReport(1)">
+                    <i class="bi bi-file-earmark-bar-graph"></i>
+                    X Հաշվետվություն
+                </button>
+            </div>
+            <div class="col-4 d-flex justify-content-center">
+                <button class="btn btn-primary w-100 h-100 btn-square" onclick="confirmZReport()">
+                    <i class="bi bi-file-earmark-check"></i>
+                    Z Հաշվետվություն
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Modal -->
+<!-- Parameters Modal -->
 <div class="modal fade" id="reportModal" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Սահմանել Պարամետրեր</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <form id="reportForm">
+                <form id="reportForm" autocomplete="off">
                     <input type="hidden" id="report-type">
                     <div class="mb-3 date-fields d-none">
                         <label class="form-label">Սկիզբ</label>
-                        <input type="date" class="form-control" id="report-start">
+                        <input type="date" class="form-control" id="report-start" autocomplete="off">
                     </div>
                     <div class="mb-3 date-fields d-none">
                         <label class="form-label">Ավարտ</label>
-                        <input type="date" class="form-control" id="report-end">
+                        <input type="date" class="form-control" id="report-end" autocomplete="off">
                     </div>
                     <div class="mb-3 vendor-field d-none">
                         <label class="form-label">Ներմուծող</label>
@@ -65,6 +88,25 @@
     </div>
 </div>
 
+<!-- Z Report Confirmation Modal -->
+<div class="modal fade" id="zReportConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Z Հաշվետվություն</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Z հաշվետվությունը կփակի ՀԴՄ օրական հերթափոխը։ Վստա՞հ եք, որ ցանկանում եք տպել։
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Չեղարկել</button>
+                <button type="button" class="btn btn-primary" onclick="executeZReport()">Տպել Z Հաշվետվություն</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     let currentType = null;
 
@@ -72,18 +114,15 @@
         currentType = type;
         document.getElementById("report-type").value = type;
 
-        // hide everything by default
         document.querySelectorAll(".date-fields").forEach(f => f.classList.add("d-none"));
         document.querySelector(".vendor-field").classList.add("d-none");
 
-        // Sales needs date fields
-        if (type === "sales") {
+        if (type === "sales" || type === "profit") {
             document.querySelectorAll(".date-fields").forEach(f => f.classList.remove("d-none"));
             bootstrap.Modal.getOrCreateInstance(document.getElementById("reportModal")).show();
             return;
         }
 
-        // Dept needs vendor select + date fields
         if (type === "dept") {
             document.querySelectorAll(".date-fields").forEach(f => f.classList.remove("d-none"));
             document.querySelector(".vendor-field").classList.remove("d-none");
@@ -92,7 +131,6 @@
             return;
         }
 
-        // Products → open link directly (no modal)
         if (type === "products") {
             generateReportLink();
         }
@@ -104,7 +142,7 @@
         const vendor = document.getElementById("report-vendor").value;
 
         let url = `/v1/report?type=${currentType}`;
-        if (currentType === "sales") {
+        if (currentType === "sales" || currentType === "profit") {
             if (start) url += `&start=${start}`;
             if (end) url += `&end=${end}`;
         } else if (currentType === "dept") {
@@ -115,20 +153,45 @@
 
         window.open(url, "_blank");
 
-        // close modal if open
         const modalEl = document.getElementById("reportModal");
         const modal = bootstrap.Modal.getInstance(modalEl);
         if (modal) modal.hide();
     }
 
-    // --- Smart navigation inside modal form ---
+    function confirmZReport() {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("zReportConfirmModal")).show();
+    }
+
+    function executeZReport() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById("zReportConfirmModal"));
+        if (modal) modal.hide();
+        printHdmReport(2);
+    }
+
+    function printHdmReport(reportType) {
+        fetch("/v1/hdm/reports/print", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reportType })
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.error) {
+                    Swal.fire({ icon: "error", title: "Սխալ", text: res.error });
+                } else {
+                    Swal.fire({ icon: "success", title: res.message, timer: 1500, showConfirmButton: false });
+                }
+            })
+            .catch(err => Swal.fire({ icon: "error", title: "Սխալ", text: err.message }));
+    }
+
     (function setupReportFormFlow() {
         const form = document.getElementById("reportForm");
 
         function activeInputs() {
             return Array.from(
                 form.querySelectorAll("input:not([disabled]):not([type=hidden]):not(.d-none input), select:not([disabled]):not(.d-none)")
-            ).filter(el => el.offsetParent !== null); // only visible ones
+            ).filter(el => el.offsetParent !== null);
         }
 
         function validateField(f) {
@@ -147,7 +210,6 @@
             if (idx >= 0 && idx < fields.length - 1) {
                 fields[idx + 1].focus();
             } else {
-                // all filled → trigger Generate button
                 const allValid = fields.every(validateField);
                 if (allValid) generateReportLink();
             }
@@ -164,18 +226,15 @@
             }
         });
 
-        // remove invalid class on typing/select change
         form.addEventListener("input", e => e.target.classList.remove("is-invalid"));
         form.addEventListener("change", e => e.target.classList.remove("is-invalid"));
 
-        // when modal shown → focus first visible field automatically
         const modalEl = document.getElementById("reportModal");
         modalEl.addEventListener("shown.bs.modal", () => {
             const fields = activeInputs();
             if (fields.length) fields[0].focus();
         });
 
-        // clicking empty space while modal open → refocus first field
         document.addEventListener("click", e => {
             const modalVisible = modalEl.classList.contains("show");
             if (!modalVisible) return;
@@ -186,7 +245,6 @@
             }
         });
     })();
-
 
     function loadVendors() {
         fetch("/v1/vendors")

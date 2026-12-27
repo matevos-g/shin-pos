@@ -37,9 +37,12 @@ jobs:
         run: |
           node --check server.js
           node --check db.js
-          for f in routes/*.js; do
+          for f in routes/*.js services/hdm/*.js utils/*.js dev/hdm-simulator/*.js; do
             node --check "$f"
           done
+
+      - name: Run unit and simulator tests
+        run: npm test
 
       - name: Check EJS templates and inline scripts
         run: |
@@ -85,6 +88,8 @@ jobs:
           git fetch origin main
           git pull --rebase --autostash origin main
           npm install --omit=dev
+          node utils/migrate.js
+          node utils/assignAdgCodes.js
           npx pm2 describe shin-pos *> $null
           if ($LASTEXITCODE -eq 0) {
             npx pm2 restart shin-pos

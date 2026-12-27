@@ -6,3 +6,4 @@ node_modules/
 
 backups/pos_backup_*.sql
 backups/backup.log
+dev/hdm-simulator/state.json

@@ -30,6 +30,12 @@ app.get("/dept", (req, res) => {
 app.get("/report", (req, res) => {
     res.render("report", { pageTitle: "Զեկուցագրեր" });
 });
+app.get("/hdm", (req, res) => {
+    res.render("hdm", { pageTitle: "ՀԴՄ Սարք" });
+});
+app.get("/history", (req, res) => {
+    res.render("history", { pageTitle: "Գնումների Պատմություն" });
+});
 
 
 
@@ -40,6 +46,7 @@ app.use("/v1/instances", require("./routes/instances"));
 app.use("/v1/order", require("./routes/order"));
 app.use("/v1/dept", require("./routes/dept"));
 app.use("/v1/report", require("./routes/report"));
+app.use("/v1/hdm", require("./routes/hdm"));
 
 
 

@@ -8,6 +8,7 @@ const path = require("path");
 const { execFile } = require("child_process");
 const { pathToFileURL } = require("url");
 const { v4: uuidv4 } = require("uuid");
+const QRCode = require("qrcode");
 
 function findBrowserExecutable() {
     let candidates = [];
@@ -148,6 +149,7 @@ router.get("/", async (req, res) => {
         // --- Armenian report titles ---
         let reportTitle = "";
         if (type === "sales") reportTitle = "Վաճառքի Հաշվետվություն";
+        else if (type === "profit") reportTitle = "Օգուտի Հաշվետվություն";
         else if (type === "products") reportTitle = "Ապրանքների Հաշվետվություն";
         else if (type === "dept") reportTitle = "Պարտքերի Հաշվետվություն";
         else reportTitle = "Հաշվետվություն";
@@ -164,8 +166,12 @@ router.get("/", async (req, res) => {
             let query = `
         SELECT o.id AS order_id, o.created_at, o.total, o.discount, o.profit,
                oi.quantity, oi.price, oi.subtotal,
-               p.name AS product_name
+               p.name AS product_name,
+               f.fiscal_status, f.hdm_taxpayer, f.hdm_address, f.hdm_tin,
+               f.hdm_crn, f.hdm_sn, f.hdm_rseq, f.hdm_fiscal,
+               f.hdm_verification_number, f.hdm_qr, f.hdm_time, f.hdm_change
         FROM orders o
+        LEFT JOIN order_fiscal_receipts f ON o.id = f.order_id
         LEFT JOIN order_items oi ON o.id = oi.order_id
         LEFT JOIN instances i ON oi.instance_id = i.id
         LEFT JOIN products p ON i.product_id = p.id
@@ -208,6 +214,17 @@ router.get("/", async (req, res) => {
                         total: r.total,
                         discount: r.discount,
                         profit: r.profit,
+                        hdm_fiscal: r.hdm_fiscal,
+                        hdm_rseq: r.hdm_rseq,
+                        hdm_crn: r.hdm_crn,
+                        hdm_sn: r.hdm_sn,
+                        hdm_tin: r.hdm_tin,
+                        hdm_taxpayer: r.hdm_taxpayer,
+                        hdm_address: r.hdm_address,
+                        hdm_verification_number: r.hdm_verification_number,
+                        hdm_qr: r.hdm_qr,
+                        hdm_time: r.hdm_time,
+                        hdm_change: r.hdm_change,
                         items: [],
                     };
                 }
@@ -223,7 +240,7 @@ router.get("/", async (req, res) => {
                 totalDiscount = 0,
                 totalProfit = 0;
 
-            Object.values(ordersMap).forEach(order => {
+            for (const order of Object.values(ordersMap)) {
                 totalRevenue += Number(order.total) || 0;
                 totalDiscount += Number(order.discount) || 0;
                 totalProfit += Number(order.profit) || 0;
@@ -247,7 +264,7 @@ router.get("/", async (req, res) => {
             </tbody>
           </table>
 
-          <table border="1" cellspacing="0" cellpadding="4" width="100%" style="margin-bottom:30px;">
+          <table border="1" cellspacing="0" cellpadding="4" width="100%" style="margin-bottom:15px;">
             <thead>
               <tr>
                 <th>Ապրանք</th>
@@ -271,7 +288,23 @@ router.get("/", async (req, res) => {
                 });
 
                 html += `</tbody></table>`;
-            });
+
+                if (order_id && order.hdm_fiscal) {
+                    const qrImg = order.hdm_qr ? await QRCode.toDataURL(order.hdm_qr, { width: 150, margin: 1 }) : null;
+                    const hdmDate = order.hdm_time ? new Date(Number(order.hdm_time)).toLocaleString("hy-AM") : order.created_at;
+                    html += `
+          <div style="border:1px dashed #333; padding:12px; margin-bottom:25px; font-size:13px;">
+            <div style="font-weight:bold; margin-bottom:6px;">ՀԴՄ Ֆիսկալ Տվյալներ</div>
+            <div>Կազմակերպություն՝ ${order.hdm_taxpayer || ""} (${order.hdm_address || ""})</div>
+            <div>ՀՎՀՀ՝ ${order.hdm_tin || ""} | ԳՀ՝ ${order.hdm_crn || ""} | Գործ. N՝ ${order.hdm_sn || ""}</div>
+            <div>Կտրոնի ՀՀ (ԿՀ)՝ ${order.hdm_rseq ?? ""} | Ֆիսկալ համար՝ <b>${order.hdm_fiscal}</b></div>
+            <div>Ստուգիչ համար՝ ${order.hdm_verification_number || ""} | Ամսաթիվ՝ ${hdmDate}</div>
+            <div>Ընդհանուր՝ <b>${order.total} ֏</b> | Մանրադրամ՝ ${Number(order.hdm_change || 0).toFixed(2)} ֏</div>
+            ${qrImg ? `<div style="margin-top:8px;"><img src="${qrImg}" alt="HDM QR" width="130" height="130"/></div>` : ""}
+          </div>
+          `;
+                }
+            }
 
             if (!order_id) {
                 html += `
@@ -282,6 +315,44 @@ router.get("/", async (req, res) => {
           </h2>
         `;
             }
+        }
+
+        // ------------------- PROFIT SUMMARY REPORT -------------------
+        else if (type === "profit") {
+            let query = `
+        SELECT COUNT(*) AS order_count,
+               COALESCE(SUM(total), 0) AS total_revenue,
+               COALESCE(SUM(discount), 0) AS total_discount,
+               COALESCE(SUM(profit), 0) AS total_profit
+        FROM orders
+        WHERE 1=1
+      `;
+            const params = [];
+            if (start) {
+                query += " AND created_at >= ?";
+                params.push(start + " 00:00:00");
+            }
+            if (end) {
+                query += " AND created_at <= ?";
+                params.push(end + " 23:59:59");
+            }
+
+            const [rows] = await db.query(query, params);
+            const summary = rows[0] || {};
+            const orderCount = Number(summary.order_count) || 0;
+            const totalRevenue = Number(summary.total_revenue) || 0;
+            const totalDiscount = Number(summary.total_discount) || 0;
+            const totalProfit = Number(summary.total_profit) || 0;
+
+            html += `
+          ${(start || end) ? `<p style="text-align:center; font-size:15px;">Ժամանակահատված՝ ${start || "…"} — ${end || "…"}</p>` : ""}
+          <p style="text-align:center; font-size:15px;">Պատվերների քանակ՝ <b>${orderCount}</b></p>
+          <h2 style="text-align:right; margin-top:30px;">
+            Ընդհանուր Վաճառք՝ ${totalRevenue.toFixed(2)} ֏<br/>
+            Ընդհանուր Զեղչ՝ ${totalDiscount.toFixed(2)} ֏<br/>
+            Ընդհանուր Օգուտ՝ ${totalProfit.toFixed(2)} ֏
+          </h2>
+        `;
         }
 
         // ------------------- PRODUCTS REPORT -------------------

@@ -34,3 +34,12 @@ body {
     color: #fff !important;
     font-weight: 600;
 }
+html body.swal2-shown,
+html body.swal2-height-auto,
+html.swal2-height-auto body {
+    height: 100vh !important;
+    padding-right: 0 !important;
+}
+body.modal-open {
+    padding-right: 0 !important;
+}

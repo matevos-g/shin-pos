@@ -6,13 +6,20 @@ const { v4: uuidv4 } = require("uuid");
 // GET all instances
 router.get("/", async (req, res) => {
     try {
+        const defaultUnit = process.env.HDM_DEFAULT_UNIT || "հատ";
+        const defaultDep = Number(process.env.HDM_DEFAULT_DEP || 1);
         const [rows] = await db.query(`
             SELECT i.id, i.product_id, i.quantity, i.wholesale, i.retail,
-                   p.name AS product_name
+                   p.name AS product_name,
+                   m.product_code,
+                   m.adg_code,
+                   COALESCE(m.unit, ?) AS unit,
+                   COALESCE(m.dep_id, ?) AS dep_id
             FROM instances i
-                     JOIN products p ON i.product_id = p.id
-ORDER BY product_name
-        `);
+            JOIN products p ON i.product_id = p.id
+            LEFT JOIN product_fiscal_meta m ON p.id = m.product_id
+            ORDER BY product_name
+        `, [defaultUnit, defaultDep]);
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });

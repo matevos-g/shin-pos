@@ -28,6 +28,7 @@
                             <tr>
                                 <th class="text-center">Անվանում</th>
                                 <th class="text-center">Ներմուծող</th>
+                                <th class="text-center">ԱՏԳԱԱ</th>
                                 <th class="text-center"></th>
                             </tr>
                             </thead>
@@ -45,15 +46,22 @@
             <div class="card h-100">
                 <div class="card-header bg-success text-white">Մանրամասններ</div>
                 <div class="card-body d-flex flex-column">
-                    <form id="productForm" class="d-flex flex-column flex-grow-1">
+                    <form id="productForm" class="d-flex flex-column flex-grow-1" autocomplete="off">
                         <div class="mb-4">
                             <label class="form-label">Ապրանքի Անվանում</label>
-                            <input type="text" class="form-control" id="productName" required>
+                            <input type="text" class="form-control" id="productName" autocomplete="off" required>
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label">Ներմուծող</label>
-                            <input type="text" class="form-control" id="productDistributor">
+                            <input type="text" class="form-control" id="productDistributor" autocomplete="off">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">ԱՏԳԱԱ Կոդ</label>
+                            <select class="form-select" id="productAdgCode">
+                                <option value="">Ավտոմատ (լռելյայն 3925)</option>
+                            </select>
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100 mt-auto">
@@ -77,11 +85,17 @@
                     <input type="hidden" id="editProductId">
                     <div class="mb-3">
                         <label class="form-label">Ապրանքի Անվանում</label>
-                        <input type="text" class="form-control" id="editProductName">
+                        <input type="text" class="form-control" id="editProductName" autocomplete="off">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Ներմուծող</label>
-                        <input type="text" class="form-control" id="editProductDistributor">
+                        <input type="text" class="form-control" id="editProductDistributor" autocomplete="off">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ԱՏԳԱԱ Կոդ</label>
+                        <select class="form-select" id="editProductAdgCode">
+                            <option value="">Ավտոմատ (լռելյայն 3925)</option>
+                        </select>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -94,14 +108,44 @@
 </div>
 
 <script>
+    let productsMap = {};
+
+    function loadUsedAdgCodes() {
+        fetch("/v1/hdm/adg/used")
+            .then(r => r.ok ? r.json() : [])
+            .then(items => {
+                const selectIds = ["productAdgCode", "editProductAdgCode"];
+                selectIds.forEach(id => {
+                    const sel = document.getElementById(id);
+                    if (!sel) return;
+                    const currentVal = sel.value;
+                    sel.innerHTML = '<option value="">Ավտոմատ (լռելյայն 3925)</option>';
+                    items.forEach(item => {
+                        const name = item.name || "";
+                        const shortName = name.length > 65 ? name.slice(0, 62) + "…" : name;
+                        const opt = document.createElement("option");
+                        opt.value = item.code;
+                        opt.textContent = shortName ? `${item.code} — ${shortName}` : item.code;
+                        sel.appendChild(opt);
+                    });
+                    if (currentVal) {
+                        sel.value = currentVal;
+                    }
+                });
+            })
+            .catch(() => {});
+    }
+
     // Fetch products
     function loadProducts() {
         fetch("/v1/products")
             .then(res => res.json())
             .then(products => {
+                productsMap = {};
                 const tbody = document.getElementById("product-list");
                 tbody.innerHTML = "";
                 products.forEach(p => {
+                    productsMap[p.id] = p;
                     const tr = document.createElement("tr");
                     tr.classList.add("align-middle");
                     tr.innerHTML = `
@@ -112,11 +156,13 @@
              ${p.distributor || "—"}
             </td>
             <td class="text-center">
+              ${p.adg_code || "—"}
+            </td>
+            <td class="text-center">
               <div class="d-inline-flex gap-1 justify-content-center">
                 <button class="btn btn-warning btn-sm d-flex align-items-center justify-content-center p-0"
                         style="width: 2rem; height: 2rem;"
-                        onclick="openEditModal('${p.id}', '${encodeURIComponent(p.name)}', '${encodeURIComponent(p.distributor || '')}')"
->
+                        onclick="openEditModal('${p.id}')">
                     <i class="bi bi-pencil-fill"></i>
                 </button>
                 <button class="btn btn-danger btn-sm d-flex align-items-center justify-content-center p-0"
@@ -139,6 +185,7 @@
         e.preventDefault();
         const name = document.getElementById("productName").value.trim();
         const distributor = document.getElementById("productDistributor").value.trim();
+        const adg_code = document.getElementById("productAdgCode").value.trim();
 
         if (!name) {
             document.getElementById("productName").classList.add("is-invalid");
@@ -148,7 +195,7 @@
         fetch("/v1/products", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, distributor })
+            body: JSON.stringify({ name, distributor, adg_code })
         })
             .then(res => res.json())
             .then(data => {
@@ -191,10 +238,21 @@
     }
 
     // Open modal and preload values
-    function openEditModal(id, name, distributor) {
+    function openEditModal(id) {
+        const p = productsMap[id];
+        if (!p) return;
         document.getElementById("editProductId").value = id;
-        document.getElementById("editProductName").value = name;
-        document.getElementById("editProductDistributor").value = distributor || "";
+        document.getElementById("editProductName").value = p.name || "";
+        document.getElementById("editProductDistributor").value = p.distributor || "";
+        const adgSelect = document.getElementById("editProductAdgCode");
+        const adgCode = p.adg_code || "";
+        if (adgCode && !Array.from(adgSelect.options).some(o => o.value === adgCode)) {
+            const opt = document.createElement("option");
+            opt.value = adgCode;
+            opt.textContent = adgCode;
+            adgSelect.appendChild(opt);
+        }
+        adgSelect.value = adgCode;
         const modal = new bootstrap.Modal(document.getElementById("editProductModal"));
         modal.show();
     }
@@ -204,6 +262,7 @@
         const id = document.getElementById("editProductId").value;
         const name = document.getElementById("editProductName").value.trim();
         const distributor = document.getElementById("editProductDistributor").value.trim();
+        const adg_code = document.getElementById("editProductAdgCode").value.trim();
 
         if (!name) {
             Swal.fire({ title: "Սխալ", text: "Անվանումը չի կարող լինել դատարկ։", icon: "error" });
@@ -213,7 +272,7 @@
         fetch(`/v1/products/${id}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, distributor })
+            body: JSON.stringify({ name, distributor, adg_code })
         })
             .then(res => res.json())
             .then(data => {
@@ -242,6 +301,7 @@
 
 
     // Init
+    loadUsedAdgCodes();
     loadProducts();
 </script>
 </body>

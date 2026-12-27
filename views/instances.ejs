@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <%- include('defaults/header') %>
     <title>Առևտրի Համակարգ</title>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="bg-secondary">
 <%- include('defaults/loading') %>
@@ -19,7 +18,7 @@
                 <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
                     <span>Ապրանքներ</span>
                     <input id="productSearch" type="text" class="form-control form-control-sm w-50"
-                           placeholder="Փնտրել..." oninput="filterProducts()">
+                           placeholder="Փնտրել..." oninput="filterProducts()" autocomplete="off">
                 </div>
                 <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
                     <div id="product-buttons" class="list-group">
@@ -34,7 +33,7 @@
             <div class="card h-100">
                 <div class="card-header bg-success text-white">Մանրամասններ</div>
                 <div class="card-body d-flex flex-column">
-                    <form id="instanceForm" class="d-flex flex-column flex-grow-1">
+                    <form id="instanceForm" class="d-flex flex-column flex-grow-1" autocomplete="off">
                         <input type="hidden" id="productId">
 
                         <div class="mb-4">
@@ -51,17 +50,17 @@
 
                         <div class="mb-4">
                             <label class="form-label">Քանակ</label>
-                            <input type="text" class="form-control" id="productQuantity" inputmode="decimal" lang="en">
+                            <input type="text" class="form-control" id="productQuantity" inputmode="decimal" lang="en" autocomplete="off">
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label">Ինքնարժեք</label>
-                            <input type="text" class="form-control" id="productWholesale" inputmode="decimal" lang="en">
+                            <input type="text" class="form-control" id="productWholesale" inputmode="decimal" lang="en" autocomplete="off">
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label">Վաճառքի գին</label>
-                            <input type="text" class="form-control" id="productRetail" inputmode="decimal" lang="en">
+                            <input type="text" class="form-control" id="productRetail" inputmode="decimal" lang="en" autocomplete="off">
                         </div>
 
 
@@ -84,7 +83,7 @@
                 <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                     <span>Ապրանքների միավոր</span>
                     <input id="instanceSearch" type="text" class="form-control form-control-sm w-50"
-                           placeholder="Փնտրել..." oninput="filterInstances()">
+                           placeholder="Փնտրել..." oninput="filterInstances()" autocomplete="off">
                 </div>
                 <div class="card-body" style="max-height: 80vh; overflow-y: auto; overflow-x: hidden;">
                     <div class="table-responsive p-2 flex-grow-1" style="background-color: white">
@@ -159,15 +158,15 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Քանակ</label>
-                    <input type="text" class="form-control" id="editInstanceQuantity" inputmode="decimal" lang="en" required>
+                    <input type="text" class="form-control" id="editInstanceQuantity" inputmode="decimal" lang="en" autocomplete="off" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Ինքնարժեք</label>
-                    <input type="text" class="form-control" id="editInstanceWholesale" inputmode="decimal" lang="en" required>
+                    <input type="text" class="form-control" id="editInstanceWholesale" inputmode="decimal" lang="en" autocomplete="off" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Վաճառքի գին</label>
-                    <input type="text" class="form-control" id="editInstanceRetail" inputmode="decimal" lang="en">
+                    <input type="text" class="form-control" id="editInstanceRetail" inputmode="decimal" lang="en" autocomplete="off">
                 </div>
             </div>
             <div class="modal-footer">
@@ -367,17 +366,17 @@
 </td>
 <td>
   <input type="text" value="${item.quantity}" class="form-control form-control-sm text-end"
-         inputmode="decimal" lang="en"
+         inputmode="decimal" lang="en" autocomplete="off"
          onchange="cart[${index}].quantity = parseFloat(this.value) || 0; updateConfirmTable();">
 </td>
 <td>
   <input type="text" value="${item.wholesale}" class="form-control form-control-sm text-end"
-         inputmode="decimal" lang="en"
+         inputmode="decimal" lang="en" autocomplete="off"
          onchange="cart[${index}].wholesale = parseFloat(this.value) || 0; updateConfirmTable();">
 </td>
 <td>
   <input type="text" value="${item.retail}" class="form-control form-control-sm text-end"
-         inputmode="decimal" lang="en"
+         inputmode="decimal" lang="en" autocomplete="off"
          onchange="cart[${index}].retail = parseFloat(this.value) || 0; updateConfirmTable();">
 </td>
 <td>
