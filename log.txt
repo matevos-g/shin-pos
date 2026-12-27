@@ -1,3 +1,44 @@
-Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Select-Object ProcessId, CommandLine | Format-List
-(Get-Content services\hdm\service.js)[124..138]
-Invoke-RestMethod http://localhost:3000/v1/hdm/config
+
+ProcessId   : 2424
+CommandLine : "C:\Program Files\nodejs\node.exe" C:\Users\User\AppData\Roaming\npm\node_modules\pm2\lib\Daemon.js
+
+ProcessId   : 8816
+CommandLine : node C:\Users\User\AppData\Roaming\npm\node_modules\pm2\lib\ProcessContainerFork.js
+
+
+
+        const productId = it.product_id || it.inst_product_id;
+        const itemObj = {
+            productId,
+            productCode: it.snap_code || it.meta_code || deriveDefaultProductCode(productId),
+            productName: it.snap_name || it.product_name || it.prod_name || "Ô±ÕºÖ€Õ¡Õ¶Ö„",
+            adgCode: it.snap_adg || it.meta_adg || defaultAdg,
+            unit: it.snap_unit || it.meta_unit || defaultUnit,
+            dep: Number(it.snap_dep || it.meta_dep || defaultDep),
+            qty: Number(it.quantity),
+            price: round2(it.price),
+        };
+
+        if (discountPct > 0) {
+            itemObj.discount = discountPct;
+            itemObj.discountType = 1;
+
+
+enabled              : True
+host                 : 192.168.2.118
+port                 : 10240
+hasPassword          : True
+cashierId            : 3
+hasPin               : True
+printMode            : P
+defaultDep           : 1
+defaultAdgCode       :
+defaultUnit          : հատ
+useExtPos            : False
+defaultPaymentSystem : 1
+timeoutMs            : 15000
+
+
+
+PS C:\Apps\shin-pos-main>
+
