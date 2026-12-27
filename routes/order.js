@@ -74,10 +74,12 @@ router.post("/", async (req, res) => {
         use_ext_pos,
         payment_system = null,
         print_fiscal,
+        deduct_stock = true,
         hdm_mode = 2,
     } = req.body;
 
     const shouldPrintFiscal = print_fiscal !== undefined ? Boolean(print_fiscal) : hdmEnabledByEnv;
+    const shouldDeductStock = Boolean(deduct_stock);
 
     if (stream) {
         res.writeHead(200, {
@@ -193,16 +195,18 @@ router.post("/", async (req, res) => {
             if (rows.length === 0) throw new Error(`Instance ${i.instance_id} not found`);
 
             const instRow = rows[0];
-            const currentQty = parseFloat(instRow.quantity);
-            if (i.quantity > currentQty) {
-                throw new Error(`Not enough stock for instance ${i.instance_id}`);
-            }
+            if (shouldDeductStock) {
+                const currentQty = parseFloat(instRow.quantity);
+                if (i.quantity > currentQty) {
+                    throw new Error(`Not enough stock for instance ${i.instance_id}`);
+                }
 
-            const newQty = currentQty - i.quantity;
-            await conn.query(
-                "UPDATE instances SET quantity = ? WHERE id = ?",
-                [newQty, i.instance_id]
-            );
+                const newQty = currentQty - i.quantity;
+                await conn.query(
+                    "UPDATE instances SET quantity = ? WHERE id = ?",
+                    [newQty, i.instance_id]
+                );
+            }
 
             await conn.query(
                 "INSERT INTO order_items (id, order_id, instance_id, quantity, price, subtotal) VALUES (?, ?, ?, ?, ?, ?)",
