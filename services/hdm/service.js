@@ -456,12 +456,13 @@ async function saveHdmConfig(patch = {}) {
 async function testHdmConnection() {
     await loadHdmConfig();
     const meta = await hdmClient.getOperatorsAndDeps();
+    const metaList = (meta && meta.list) ? meta.list : (meta || {});
     await hdmClient.login();
     const timeRes = await hdmClient.getTime();
     return {
         ok: true,
-        operators: meta.c || [],
-        departments: meta.d || [],
+        operators: metaList.c || [],
+        departments: metaList.d || [],
         deviceTime: timeRes.dt,
         status: hdmClient.getStatus(),
     };

@@ -8,6 +8,7 @@ const {
     printFiscalForOrder,
     processReturn,
     uploadHeaderLogo,
+    loadHdmConfig,
     getPublicHdmConfig,
     saveHdmConfig,
     testHdmConnection,
@@ -95,7 +96,9 @@ router.get("/status", async (req, res) => {
 // Get operators, departments, and payment systems
 router.get("/meta", async (req, res) => {
     try {
+        await loadHdmConfig();
         const meta = await hdmClient.getOperatorsAndDeps();
+        const metaList = (meta && meta.list) ? meta.list : (meta || {});
         let paymentSystems = [];
         try {
             const ps = await hdmClient.getPaymentSystems();
@@ -103,7 +106,7 @@ router.get("/meta", async (req, res) => {
         } catch {
             // Optional if session cannot be opened yet
         }
-        res.json({ operators: meta.c || [], departments: meta.d || [], paymentSystems });
+        res.json({ operators: metaList.c || [], departments: metaList.d || [], paymentSystems });
     } catch (err) {
         res.status(500).json({ error: err.message, code: err.code || null });
     }
